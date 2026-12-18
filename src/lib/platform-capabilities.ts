@@ -22,3 +22,7 @@ export function fileLabels() {
     ? { manager: "Explorer", trash: "Recycle Bin", systemTrash: "Recycle Bin" }
     : { manager: "Finder", trash: "Trash", systemTrash: "macOS Trash" };
 }
+
+export function deviceName() {
+  return capabilities?.platform === "windows" ? "PC" : "Mac";
+}

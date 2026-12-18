@@ -1,3 +1,4 @@
+import { capabilities } from "@/lib/platform-capabilities";
 import { CustomSourceSettings } from "./CustomSourceSettings";
 import { LiveWebhookSettings } from "./LiveWebhookSettings";
 import {
@@ -57,7 +58,11 @@ export function AdvancedSettings({
         <SettingSwitch
           label="Auto-type transcripts into cursor"
           checked={settings.auto_transcript_input_enabled}
-          description="Uses Primary or merged microphones, never app audio or imported files. Requires running input, transcription, and Accessibility permission."
+          description={`Uses Primary or merged microphones, never app audio or imported files. ${
+            capabilities?.platform === "windows"
+              ? "Requires running input and transcription."
+              : "Requires running input, transcription, and Accessibility permission."
+          }`}
           onCheckedChange={(auto_transcript_input_enabled) =>
             onPatch({ auto_transcript_input_enabled })
           }

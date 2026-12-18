@@ -1,4 +1,4 @@
-import { fileLabels } from "@/lib/platform-capabilities";
+import { capabilities, fileLabels } from "@/lib/platform-capabilities";
 import {
   Check,
   ChevronLeft,
@@ -847,7 +847,8 @@ export function TranscriptsView({
     hiddenCountByDay.get(effectiveActiveDay) ??
     (visibilityMode === "hidden" ? activeEntries.length : 0);
   const pendingCount = Math.max(0, availableCount - visibleCount - hiddenCount);
-  const hasPending = pendingCount > 0 && !isLoadingActive;
+  const hasPending =
+    capabilities?.platform !== "windows" && pendingCount > 0 && !isLoadingActive;
   const transcriptCountText =
     effectiveSourceFilter === ALL_SOURCE_FILTER
       ? `${activeEntries.length} transcript${activeEntries.length === 1 ? "" : "s"}`
