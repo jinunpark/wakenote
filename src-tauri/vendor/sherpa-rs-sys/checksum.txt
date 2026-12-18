@@ -84,3 +84,4 @@ sherpa-onnx-wasm-simd-v1.12.9-zh-cantonese-en-asr-paraformer.tar.bz2	89ef894fa29
 sherpa-onnx-wasm-simd-v1.12.9-zh-en-asr-paraformer.tar.bz2	d86b4e669c869ced9db9cab7260d05d7fb3280de5312984f5673392374ac8720
 sherpa-onnx-wasm-simd-v1.12.9-zh-en-asr-zipformer.tar.bz2	bbaec5bc4c7d28019b2b05cd2fabdd63a71a181ecffffa6a27ee5a63eddf922c
 sherpa_onnx-v1.12.9.har	618e98e6d3aa7fc6e9fe69a1894d11f6b02c9b14928ecc4852afaac74eb750c2
+sherpa-onnx-v1.13.3-win-x64-shared-MD-Release.tar.bz2	6491877a599a4c5a33e5568c8a22f86fc376dc25a2bc49b95373bbf0dd0a12c8
