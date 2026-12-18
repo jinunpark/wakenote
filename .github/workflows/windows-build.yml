@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
+      # Source assertions match LF literally, and timestamp fixtures use KST.
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -22,7 +24,10 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
       - run: pnpm install --frozen-lockfile
+      - run: tzutil /s "Korea Standard Time"
       - run: pnpm test
+        env:
+          TZ: Asia/Seoul
       - run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
       - run: |
           Remove-Item Env:HOME -ErrorAction SilentlyContinue
