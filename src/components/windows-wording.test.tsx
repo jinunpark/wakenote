@@ -7,6 +7,7 @@ import { mockSnapshot } from "@/lib/app-state";
 import { ModelManager } from "./ModelManager";
 import { TranscriptionCostsView } from "./TranscriptionCostsPage";
 import { TranscriptsView } from "./TranscriptsView";
+import { AdvancedSettings } from "./settings/AdvancedSettings";
 import { AudioSettings } from "./settings/AudioSettings";
 import { DictationSettings } from "./settings/DictationSettings";
 import { RecentDictations } from "./settings/RecentDictations";
@@ -26,6 +27,19 @@ describe.each(["windows", "macos"])("%s wording", (platform) => {
   beforeEach(async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ platform });
     await loadPlatformCapabilities();
+  });
+
+  it("requires Accessibility permission for auto-type only on Mac", () => {
+    const html = markup(
+      <AdvancedSettings settings={snapshot.settings} onPatch={vi.fn()} />,
+    );
+    const requirement = mac
+      ? "Requires running input, transcription, and Accessibility permission."
+      : "Requires running input and transcription.";
+    expect(html).toContain(
+      "Uses Primary or merged microphones, never app audio or imported files. " + requirement,
+    );
+    if (!mac) expect(html).not.toContain("Accessibility permission");
   });
 
   it("locates Cancel Current Operation", () => {
