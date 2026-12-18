@@ -242,6 +242,9 @@ pub fn show_overlay(
         window.set_position(logical)?;
     }
 
+    #[cfg(windows)]
+    crate::platform::windows::overlay::show(&window)?;
+    #[cfg(not(windows))]
     window.show()?;
     let payload = OverlayStatePayload { state, position };
     let _ = window.emit(OVERLAY_EVENT, payload.clone());
@@ -277,6 +280,9 @@ pub fn show_caption_overlay(
         window.set_position(logical)?;
     }
 
+    #[cfg(windows)]
+    crate::platform::windows::overlay::show(&window)?;
+    #[cfg(not(windows))]
     window.show()?;
     let payload = OverlayStatePayload {
         state: OverlayState::Recording,
@@ -332,6 +338,9 @@ pub fn show_dictation_overlay(
         window.set_position(logical)?;
     }
 
+    #[cfg(windows)]
+    crate::platform::windows::overlay::show(&window)?;
+    #[cfg(not(windows))]
     window.show()?;
     let payload = dictation_overlay_payload(state, message, style);
     let _ = window.emit(DICTATION_OVERLAY_EVENT, payload.clone());

@@ -105,6 +105,7 @@ export function TranscriptPlayerDock({
         Autoplay next {autoPlayNext ? "on" : "off"}
       </StatusBadge>
       <audio
+        data-audio-path={audioPath}
         autoPlay={!paused}
         controls
         key={audioSource || "pending"}

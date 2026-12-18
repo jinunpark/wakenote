@@ -5033,6 +5033,8 @@ fn trash_activity_jobs(
     }
 
     let mut backend = state.lock().map_err(|error| error.to_string())?;
+    #[cfg(target_os = "windows")]
+    use wakenote::trash::trash_and_refresh as move_recording_bundle_to_trash_and_refresh;
     backend.trash_activity_jobs_with(ids, move_recording_bundle_to_trash_and_refresh)
 }
 

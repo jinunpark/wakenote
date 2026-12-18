@@ -2288,6 +2288,42 @@ export async function reprocessJobs(
   return loadSnapshot();
 }
 
+async function withReleasedAudio<T>(
+  matches: (audio: HTMLAudioElement) => boolean,
+  command: () => Promise<T>,
+  failed: (result: T, audio: HTMLAudioElement) => boolean,
+): Promise<T> {
+  const players =
+    typeof document === "undefined"
+      ? []
+      : Array.from(
+          document.querySelectorAll<HTMLAudioElement>("audio[data-audio-path]"),
+        ).filter(matches);
+  const released = players.map((audio) => {
+    const src = audio.getAttribute("src");
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    return { audio, src, path: audio.dataset.audioPath };
+  });
+  let result: T | undefined;
+  try {
+    result = await command();
+    return result;
+  } finally {
+    for (const { audio, src, path } of released) {
+      if (
+        src &&
+        audio.dataset.audioPath === path &&
+        !audio.hasAttribute("src") &&
+        (result === undefined || failed(result, audio))
+      ) {
+        audio.setAttribute("src", src);
+      }
+    }
+  }
+}
+
 export async function trashActivityJobs(
   ids: number[],
 ): Promise<TrashActivityJobsOutcome> {
@@ -2329,9 +2365,12 @@ export async function trashActivityJobs(
     };
   }
 
-  const result = await invoke<TrashActivityJobsResult>("trash_activity_jobs", {
-    ids,
-  });
+  const result = await withReleasedAudio(
+    (audio) => ids.includes(Number(audio.dataset.jobId)),
+    () => invoke<TrashActivityJobsResult>("trash_activity_jobs", { ids }),
+    (result, audio) =>
+      !result.removed_ids.includes(Number(audio.dataset.jobId)),
+  );
   return { ...result, snapshot: await loadSnapshot() };
 }
 
@@ -2378,9 +2417,18 @@ export async function trashTranscripts(
     };
   }
 
-  return invoke<TrashTranscriptsResult>("trash_transcripts", {
-    transcriptPaths,
-  });
+  const selected = new Map(
+    entries.map((entry) => [entry.audio_path, entry.transcript_path]),
+  );
+  return withReleasedAudio(
+    (audio) => selected.has(audio.dataset.audioPath ?? ""),
+    () =>
+      invoke<TrashTranscriptsResult>("trash_transcripts", { transcriptPaths }),
+    (result, audio) =>
+      !result.removed_transcript_paths.includes(
+        selected.get(audio.dataset.audioPath ?? "") ?? "",
+      ),
+  );
 }
 
 export async function openTranscriptFolder(path: string): Promise<AppSnapshot> {

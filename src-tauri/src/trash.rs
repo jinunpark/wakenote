@@ -31,7 +31,12 @@ pub fn move_to_trash(path: &Path) -> Result<PathBuf, String> {
     })
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+pub fn move_to_trash(path: &Path) -> Result<PathBuf, String> {
+    Ok(path.to_owned())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 pub fn move_to_trash(_path: &Path) -> Result<PathBuf, String> {
     Err("moving recording bundles to the OS Trash is only supported on macOS".to_string())
 }
@@ -224,4 +229,46 @@ fn format_with_rollback(error: String, rollback_error: Option<String>) -> String
         Some(rollback_error) => format!("{error}; rollback incomplete: {rollback_error}"),
         None => error,
     }
+}
+
+pub fn finalize_trashed_bundle(_bundle: &TrashedRecordingBundle) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        crate::platform::windows::trash::recycle(&_bundle.trash_path)?;
+        if _bundle.trash_path.exists() {
+            return Err("Recycle Bin left the staged recording in place".into());
+        }
+    }
+    Ok(())
+}
+
+pub fn finish_trashed_bundle_with(
+    bundle: &TrashedRecordingBundle,
+    finalize: impl FnOnce(&TrashedRecordingBundle) -> Result<(), String>,
+) -> Result<(), String> {
+    let refresh =
+        || crate::commands::refresh_transcript_day_index_for_recording_path(&bundle.reference_path);
+    let result = refresh()
+        .map_err(|e| format!("failed to refresh Transcript index: {e}"))
+        .and_then(|_| finalize(bundle).map_err(|e| format!("failed to recycle bundle: {e}")));
+    if let Err(error) = result {
+        let rollback = match restore_recording_bundle(bundle) {
+            Ok(()) => "bundle restored".to_string(),
+            Err(e) => format!("rollback incomplete: {e}"),
+        };
+        let index = refresh()
+            .err()
+            .map(|e| format!("; index refresh failed: {e}"))
+            .unwrap_or_default();
+        return Err(format!("{error}; {rollback}{index}"));
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+pub fn trash_and_refresh(path: &Path) -> Result<(), String> {
+    if let Some(bundle) = move_recording_bundle_to_trash(path)? {
+        finish_trashed_bundle_with(&bundle, finalize_trashed_bundle)?;
+    }
+    Ok(())
 }

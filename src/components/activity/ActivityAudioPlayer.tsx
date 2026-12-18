@@ -61,6 +61,8 @@ export function ActivityAudioPlayer({
         </span>
       </div>
       <audio
+        data-job-id={job.id}
+        data-audio-path={job.audio_path}
         autoPlay
         controls
         key={audioSource || "pending"}

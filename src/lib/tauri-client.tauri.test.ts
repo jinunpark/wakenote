@@ -707,6 +707,33 @@ describe("tauri runtime client snapshots", () => {
     expect(mocks.invoke).not.toHaveBeenCalled();
   });
 
+  it("pauses and releases playing audio before deleting an Activity job", async () => {
+    vi.stubGlobal("window", { __TAURI_INTERNALS__: {} });
+    const audio = {
+      dataset: { jobId: "7" },
+      getAttribute: () => "playing.m4a",
+      setAttribute: vi.fn(),
+      hasAttribute: () => false,
+      pause: vi.fn(),
+      removeAttribute: vi.fn(),
+      load: vi.fn(),
+    };
+    vi.stubGlobal("document", { querySelectorAll: () => [audio] });
+    try {
+      mocks.invoke.mockImplementation(mockInvoke);
+      const { trashActivityJobs } = await import("./tauri-client");
+      await trashActivityJobs([7]);
+      expect(audio.pause).toHaveBeenCalledBefore(mocks.invoke);
+      expect(audio.removeAttribute).toHaveBeenCalledWith("src");
+      expect(audio.load).toHaveBeenCalledBefore(mocks.invoke);
+      mocks.invoke.mockRejectedValueOnce(new Error("file locked"));
+      await expect(trashActivityJobs([7])).rejects.toThrow("file locked");
+      expect(audio.setAttribute).toHaveBeenCalledWith("src", "playing.m4a");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("moves selected Activity jobs to Trash and reloads the Tauri snapshot", async () => {
     (globalThis as { window?: unknown }).window = { __TAURI_INTERNALS__: {} };
     mocks.invoke.mockImplementation(mockInvoke);
