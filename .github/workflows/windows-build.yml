@@ -25,6 +25,7 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - run: pnpm install --frozen-lockfile
       - run: tzutil /s "Korea Standard Time"
+      - run: choco install ffmpeg -y --no-progress
       - run: pnpm test
         env:
           TZ: Asia/Seoul
@@ -36,6 +37,11 @@ jobs:
           $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"
           Remove-Item Env:HOME -ErrorAction SilentlyContinue
           cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --test windows_skeleton --test windows_ffmpeg --features asr-sherpa
+      - name: Run full Rust test suite
+        run: |
+          $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"
+          Remove-Item Env:HOME -ErrorAction SilentlyContinue
+          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features asr-sherpa
       - name: Run Windows dictation tests
         run: |
           $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"

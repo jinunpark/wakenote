@@ -364,7 +364,12 @@ impl TranscriptionSidecar {
     /// Deletes a clip's audio, but only once its transcript is on disk.
     /// Returns whether the audio was removed.
     pub fn discard_audio(chunk: &RecordedChunk) -> Result<bool, RecorderError> {
-        let Ok(transcript) = fs::File::open(&chunk.transcript_path) else {
+        // Windows FlushFileBuffers needs write access even when only syncing.
+        let Ok(transcript) = fs::OpenOptions::new()
+            .read(true)
+            .write(cfg!(windows))
+            .open(&chunk.transcript_path)
+        else {
             return Ok(false);
         };
         if transcript.metadata()?.len() <= 1 {

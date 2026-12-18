@@ -26,3 +26,18 @@ pub fn capabilities() -> PlatformCapabilities {
         supports_per_app_system_audio: per_app,
     }
 }
+
+pub fn command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    let mut command = std::process::Command::new(program);
+    #[cfg(windows)]
+    windows::process::no_window(&mut command);
+    command
+}
+
+pub fn opener() -> &'static str {
+    if cfg!(windows) {
+        "explorer.exe"
+    } else {
+        "/usr/bin/open"
+    }
+}

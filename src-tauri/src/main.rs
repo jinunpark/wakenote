@@ -5084,6 +5084,8 @@ fn move_recording_bundle_to_trash_and_refresh(path: &Path) -> Result<(), String>
 #[tauri::command]
 fn open_transcript_folder(path: String) -> Result<(), String> {
     let request = open_containing_folder_request(PathBuf::from(path))?;
+    #[cfg(target_os = "windows")]
+    return wakenote::platform::windows::reveal(&request.path, request.reveal);
     let mut command = Command::new(request.program);
     if request.reveal {
         command.arg("-R");
@@ -5157,6 +5159,8 @@ fn reveal_save_folder(state: State<'_, BackendState>) -> Result<(), String> {
         let backend = state.lock().map_err(|error| error.to_string())?;
         reveal_save_folder_request(&backend.settings())
     };
+    #[cfg(target_os = "windows")]
+    return wakenote::platform::windows::open(&request.path);
     Command::new(request.program)
         .arg(request.path)
         .spawn()
@@ -10001,6 +10005,9 @@ fn handle_tray_menu(app: &tauri::AppHandle, id: &str) {
                 .map(|backend| reveal_save_folder_request(&backend.settings()))
                 .ok();
             if let Some(request) = request {
+                #[cfg(target_os = "windows")]
+                let _ = wakenote::platform::windows::open(&request.path);
+                #[cfg(not(windows))]
                 let _ = Command::new(request.program).arg(request.path).spawn();
             }
         }

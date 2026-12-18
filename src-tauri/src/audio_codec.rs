@@ -119,9 +119,7 @@ pub(crate) fn ffmpeg_command() -> Command {
         .ok()
         .and_then(|exe| exe.parent().map(windows_ffmpeg))
         .unwrap_or_else(|| "ffmpeg.exe".into());
-    let mut command = Command::new(program);
-    crate::platform::windows::process::no_window(&mut command);
-    command
+    crate::platform::command(program)
 }
 
 #[cfg(not(windows))]

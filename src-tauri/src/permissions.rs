@@ -1,4 +1,4 @@
-use std::{path::PathBuf, process::Command};
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
@@ -74,6 +74,8 @@ pub struct PermissionSettingsRequest {
 }
 
 pub fn permission_snapshot() -> AppPermissions {
+    #[cfg(windows)]
+    return crate::platform::windows::permissions::snapshot();
     AppPermissions {
         accessibility: accessibility_permission_state_for_status(accessibility_permission_status()),
         microphone: microphone_permission_state_for_status(microphone_permission_status()),
@@ -84,6 +86,8 @@ pub fn permission_snapshot() -> AppPermissions {
 }
 
 pub fn request_microphone_permission() -> AppPermissions {
+    #[cfg(windows)]
+    return crate::platform::windows::permissions::snapshot();
     AppPermissions {
         accessibility: accessibility_permission_state_for_status(accessibility_permission_status()),
         microphone: microphone_permission_state_for_status(request_microphone_access_if_needed()),
@@ -94,6 +98,8 @@ pub fn request_microphone_permission() -> AppPermissions {
 }
 
 pub fn request_screen_recording_permission() -> AppPermissions {
+    #[cfg(windows)]
+    return crate::platform::windows::permissions::snapshot();
     AppPermissions {
         accessibility: accessibility_permission_state_for_status(accessibility_permission_status()),
         microphone: microphone_permission_state_for_status(microphone_permission_status()),
@@ -104,6 +110,8 @@ pub fn request_screen_recording_permission() -> AppPermissions {
 }
 
 pub fn request_accessibility_permission() -> AppPermissions {
+    #[cfg(windows)]
+    return crate::platform::windows::permissions::snapshot();
     AppPermissions {
         accessibility: accessibility_permission_state_for_status(
             request_accessibility_access_if_needed(),
@@ -116,8 +124,10 @@ pub fn request_accessibility_permission() -> AppPermissions {
 }
 
 pub fn open_accessibility_permission_settings() -> Result<(), String> {
+    #[cfg(windows)]
+    return Ok(());
     let request = accessibility_permission_settings_request();
-    Command::new(request.program)
+    crate::platform::command(request.program)
         .arg(request.target)
         .spawn()
         .map(|_| ())
@@ -246,8 +256,10 @@ fn accessibility_access_is_granted_with_prompt(open_prompt: bool) -> bool {
 }
 
 pub fn open_screen_recording_permission_settings() -> Result<(), String> {
+    #[cfg(windows)]
+    return Ok(());
     let request = screen_recording_permission_settings_request();
-    Command::new(request.program)
+    crate::platform::command(request.program)
         .arg(request.target)
         .spawn()
         .map(|_| ())
@@ -313,7 +325,9 @@ pub fn screen_recording_permission_state_for_status(
 
 pub fn open_microphone_permission_settings() -> Result<(), String> {
     let request = microphone_permission_settings_request();
-    Command::new(request.program)
+    #[cfg(windows)]
+    return crate::platform::windows::open(&request.target);
+    crate::platform::command(request.program)
         .arg(request.target)
         .spawn()
         .map(|_| ())
@@ -321,6 +335,11 @@ pub fn open_microphone_permission_settings() -> Result<(), String> {
 }
 
 pub fn microphone_permission_settings_request() -> PermissionSettingsRequest {
+    #[cfg(windows)]
+    return PermissionSettingsRequest {
+        program: "explorer.exe".into(),
+        target: "ms-settings:privacy-microphone".into(),
+    };
     PermissionSettingsRequest {
         program: PathBuf::from("/usr/bin/open"),
         target: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
