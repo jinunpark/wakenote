@@ -560,6 +560,11 @@ fn main() {
             }
         }
 
+        // Ensure the test DLL directory exists even during cargo check.
+        let deps = target_dir.join("deps");
+        fs::create_dir_all(&deps)
+            .unwrap_or_else(|err| panic!("Failed to create {}: {err}", deps.display()));
+
         for asset in libs_assets {
             let asset_clone = asset.clone();
             let filename = asset_clone.file_name().unwrap();
@@ -580,7 +585,7 @@ fn main() {
             }
 
             // Copy DLLs to target/profile/deps as well for tests
-            let dst = target_dir.join("deps").join(filename);
+            let dst = deps.join(filename);
             // debug_log!("HARD LINK {} TO {}", asset.display(), dst.display());
             if !dst.exists() {
                 copy_file(asset.clone(), dst);
