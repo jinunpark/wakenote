@@ -362,7 +362,7 @@ fn backend_transcript_sidecars_include_recording_metadata_for_ui_links() {
     });
 
     write_transcript_sidecar(tmp.path(), "20260510/010203.txt", "linked transcript\n");
-    let audio_path = tmp.path().join("20260510/010203.m4a");
+    let audio_path = tmp.path().join("20260510").join("010203.m4a");
     std::fs::write(&audio_path, b"audio").expect("audio file");
 
     let transcripts = backend.recent_transcripts(1);
@@ -2409,6 +2409,8 @@ fn backend_logs_backfilled_jobs_when_enqueueing_backlog() {
     assert!(log.contains("[queue] state=backfilled"));
     assert!(log.contains("job_id=1"));
     assert!(log.contains("model=whisper-medium"));
+    #[cfg(windows)]
+    let log = log.replace('\\', "/");
     assert!(log.contains("20260506/230709.wav"));
 }
 
