@@ -25,6 +25,7 @@ fn microphone_permission_state_requests_before_decision_and_opens_settings_after
     }
 }
 
+#[cfg(target_os = "macos")]
 #[test]
 fn microphone_permission_settings_request_targets_macos_microphone_privacy() {
     let request = microphone_permission_settings_request();

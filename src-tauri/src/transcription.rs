@@ -2,7 +2,7 @@ use std::ffi::{CStr, c_char, c_void};
 use std::fmt;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Once, OnceLock};
 
@@ -1374,7 +1374,7 @@ impl Transcriber for Qwen3AsrTranscriber {
         }
         let audio_path = next_qwen_input_path();
         write_qwen_input_wav(&audio_path, &samples)?;
-        let mut command = Command::new(&python);
+        let mut command = crate::platform::command(&python);
         command
             .arg(&runner)
             .env("WAKENOTE_AUDIO_PATH", &audio_path)
@@ -1657,9 +1657,20 @@ impl Transcriber for ExternalCommandTranscriber {
             )));
         }
 
-        let output = Command::new("/bin/sh")
-            .arg("-lc")
-            .arg(command)
+        #[cfg(windows)]
+        let mut shell = {
+            use std::os::windows::process::CommandExt;
+            let mut shell = crate::platform::command("cmd.exe");
+            shell.args(["/D", "/C"]).raw_arg(command);
+            shell
+        };
+        #[cfg(not(windows))]
+        let mut shell = {
+            let mut shell = crate::platform::command("/bin/sh");
+            shell.arg("-lc").arg(command);
+            shell
+        };
+        let output = shell
             .env("WAKENOTE_AUDIO_PATH", request.audio_path)
             .env("WAKENOTE_MODEL_ID", request.model_id)
             .env("WAKENOTE_MODEL_DIRECTORY", &self.model_directory)

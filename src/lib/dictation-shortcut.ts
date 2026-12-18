@@ -1,3 +1,4 @@
+import { capabilities } from "@/lib/platform-capabilities";
 import type { AppSettings } from "./types";
 
 export interface DictationShortcutKeyEvent {
@@ -190,19 +191,20 @@ export function dictationShortcutFromKeyboardEvent(
 }
 
 export function formatDictationShortcut(shortcut: string): string {
+  const windows = capabilities?.platform === "windows";
   const labels: Readonly<Record<string, string>> = {
     ctrl: "Control",
-    alt: "Option",
+    alt: windows ? "Alt" : "Option",
     shift: "Shift",
-    cmd: "Command",
+    cmd: windows ? "Win" : "Command",
     leftctrl: "Left Control",
     rightctrl: "Right Control",
-    leftalt: "Left Option",
-    rightalt: "Right Option",
+    leftalt: windows ? "Left Alt" : "Left Option",
+    rightalt: windows ? "Right Alt" : "Right Option",
     leftshift: "Left Shift",
     rightshift: "Right Shift",
-    leftcmd: "Left Command",
-    rightcmd: "Right Command",
+    leftcmd: windows ? "Left Win" : "Left Command",
+    rightcmd: windows ? "Right Win" : "Right Command",
     space: "Space",
     enter: "Enter",
     tab: "Tab",

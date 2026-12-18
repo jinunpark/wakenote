@@ -448,6 +448,15 @@ export function fileUrlFromPath(path: string): string {
     return path;
   }
 
+  if (/^[a-z]:[\\/]/i.test(path)) {
+    const parts = path.slice(3).split(/[\\/]/);
+    return "file:///" + path.slice(0, 2) + "/" + parts.map(encodeURIComponent).join("/");
+  }
+  if (path.startsWith("\\\\")) {
+    const [host, ...parts] = path.slice(2).split(/[\\/]/);
+    return "file://" + encodeURIComponent(host) + "/" + parts.map(encodeURIComponent).join("/");
+  }
+
   return `file://${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 

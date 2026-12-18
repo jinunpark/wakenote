@@ -1,3 +1,4 @@
+import { deviceName } from "@/lib/platform-capabilities";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { TranscriptionCostCharts } from "./TranscriptionCostCharts";
 import { TranscriptionCostTables } from "./TranscriptionCostTables";
@@ -178,7 +179,7 @@ export function TranscriptionCostsView({
         <CardHeader>
           <CardTitle>Explore your usage</CardTitle>
           <CardDescription>
-            Dates use this Mac’s time zone. Weeks start on Monday; partial weeks
+            Dates use this {deviceName()}’s time zone. Weeks start on Monday; partial weeks
             and months follow your selected range.
           </CardDescription>
         </CardHeader>
@@ -324,7 +325,7 @@ export function TranscriptionCostsView({
       {!details && loading ? (
         <EmptyState
           title="Loading API usage…"
-          description="Reading usage recorded on this Mac."
+          description={`Reading usage recorded on this ${deviceName()}.`}
         />
       ) : !details ? (
         <EmptyState
@@ -374,7 +375,7 @@ export function TranscriptionCostsView({
             <Alert>
               <AlertTitle>Earlier usage may no longer be retained</AlertTitle>
               <AlertDescription>
-                This Mac keeps up to {details.entry_limit.toLocaleString()}{" "}
+                This {deviceName()} keeps up to {details.entry_limit.toLocaleString()}{" "}
                 records. Your range includes the oldest retained day,{" "}
                 {oldestDate}; earlier records may have been removed, so these
                 totals may be incomplete.
@@ -447,7 +448,7 @@ export function TranscriptionCostsView({
       )}
       <p className="text-xs text-muted-foreground">
         Local estimates, not a provider invoice. Includes usage recorded by
-        WakeNote on this Mac; other apps, unrecorded failures and charges
+        WakeNote on this {deviceName()}; other apps, unrecorded failures and charges
         without usage records are excluded. Records use their saved date; a
         meeting’s aggregated usage is assigned to its latest saved update.{" "}
         Requests count recorded transcription operations; streaming chunks can

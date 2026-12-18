@@ -1,3 +1,4 @@
+import { capabilities } from "@/lib/platform-capabilities";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -375,7 +376,7 @@ export function DictationSettings({
     <SettingsGrid maxColumns={2}>
       <SettingsCard
         title="Dictation hotkeys"
-        description="Dictate into any app with hold or toggle recording. To cancel, press Escape in WakeNote or choose Cancel Current Operation from the menu bar."
+        description={`Dictate into any app with hold or toggle recording. To cancel, press Escape in WakeNote or choose Cancel Current Operation from the ${capabilities?.platform === "windows" ? "system tray" : "menu bar"}.`}
       >
         <SettingSwitch
           label="Enable shortcut dictation"

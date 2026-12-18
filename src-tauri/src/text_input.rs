@@ -92,7 +92,7 @@ pub fn copy_dictation_text_to_clipboard(text: &str) -> Result<(), String> {
     copy_dictation_text_to_clipboard_platform(text)
 }
 
-trait TextInputBackend {
+pub(crate) trait TextInputBackend {
     fn copy_to_clipboard(&mut self, text: &str) -> Result<(), String>;
     fn can_type(&self) -> bool;
     fn request_type_access(&mut self);
@@ -238,7 +238,7 @@ fn copy_dictation_text_to_clipboard_platform(text: &str) -> Result<(), String> {
     with_mac_text_input(|backend| copy_dictation_text_with_backend(text, backend))
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn type_text_into_focused_cursor_platform(
     _text: &str,
     _clipboard_after_input: ClipboardAfterInput,
@@ -246,7 +246,7 @@ fn type_text_into_focused_cursor_platform(
     Err("automatic transcript input is only supported on macOS".to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn type_dictation_text_into_focused_cursor_platform(
     _text: &str,
     _clipboard_after_input: ClipboardAfterInput,
@@ -254,7 +254,7 @@ fn type_dictation_text_into_focused_cursor_platform(
     Err("automatic transcript input is only supported on macOS".to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn copy_dictation_text_to_clipboard_platform(_text: &str) -> Result<(), String> {
     Err("copying Dictation text is only supported on macOS".to_string())
 }
@@ -499,4 +499,83 @@ mod tests {
         assert!(error.contains("Dictation"));
         assert!(error.contains("System Settings"));
     }
+    use ClipboardAfterInput::PreservePrevious;
+    #[test]
+    fn windows_dictation_blocked_copies_without_typing() {
+        let mut backend = RecordingTextInputBackend::default();
+        let error = windows_input("full", PreservePrevious, &mut backend).unwrap_err();
+        assert_eq!(backend.events, ["copy:full"]);
+        assert_eq!(backend.clipboard, "full");
+        assert!(error.contains("auto-typing is blocked"));
+    }
+    #[test]
+    fn windows_dictation_partial_failure_copies_full_text() {
+        let mut backend = RecordingTextInputBackend {
+            can_type: true,
+            type_error: Some("partial".into()),
+            ..Default::default()
+        };
+        let error = windows_input("full", PreservePrevious, &mut backend).unwrap_err();
+        assert_eq!(backend.events, ["type:full", "copy:full"]);
+        assert_eq!(backend.clipboard, "full");
+        assert!(error.contains("check what was typed"));
+    }
+    #[test]
+    fn windows_dictation_copy_error_replaces_paste_advice() {
+        let mut backend = RecordingTextInputBackend {
+            copy_error: Some("clipboard busy".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            windows_input("full", PreservePrevious, &mut backend).unwrap_err(),
+            "clipboard busy"
+        );
+    }
+    #[test]
+    fn windows_dictation_success_leaves_clipboard_alone() {
+        let mut backend = RecordingTextInputBackend {
+            can_type: true,
+            clipboard: "previous".into(),
+            ..Default::default()
+        };
+        windows_input("full", PreservePrevious, &mut backend).unwrap();
+        assert_eq!(backend.clipboard, "previous");
+        assert_eq!(backend.focused_text, "full");
+    }
+}
+
+#[cfg(any(windows, test))]
+fn windows_input(
+    text: &str,
+    policy: ClipboardAfterInput,
+    backend: &mut impl TextInputBackend,
+) -> Result<(), String> {
+    let notice = if !backend.can_type() {
+        "Copied to clipboard — press Ctrl+V (auto-typing is blocked in elevated apps)."
+    } else if backend.type_text(text).is_err() {
+        "Text may not have been fully inserted. Copied to clipboard — check what was typed, then press Ctrl+V."
+    } else {
+        if policy == ClipboardAfterInput::KeepInputText {
+            backend.copy_to_clipboard(text)?;
+        }
+        return Ok(());
+    };
+    backend.copy_to_clipboard(text)?;
+    Err(notice.into())
+}
+
+#[cfg(windows)]
+use crate::platform::windows::text_input::WindowsTextInputBackend;
+#[cfg(windows)]
+fn type_text_into_focused_cursor_platform(
+    text: &str,
+    policy: ClipboardAfterInput,
+) -> Result<(), String> {
+    windows_input(text, policy, &mut WindowsTextInputBackend)
+}
+#[cfg(windows)]
+use type_text_into_focused_cursor_platform as type_dictation_text_into_focused_cursor_platform;
+#[cfg(windows)]
+fn copy_dictation_text_to_clipboard_platform(text: &str) -> Result<(), String> {
+    WindowsTextInputBackend.copy_to_clipboard(text)
 }

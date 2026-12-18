@@ -558,7 +558,10 @@ async fn generated_report_is_persisted_and_available_as_history_detail() {
     .unwrap();
     let report_path = result.report_path.as_deref().expect("report path");
 
-    assert!(report_path.contains("/reports/"));
+    assert_eq!(
+        std::path::Path::new(report_path).parent(),
+        Some(tmp.path().join("reports").as_path())
+    );
     assert!(report_path.ends_with("-detailed-report.md"));
     assert_eq!(std::fs::read_to_string(report_path).unwrap(), "persist me");
 

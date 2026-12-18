@@ -1718,10 +1718,12 @@ mod tests {
         assert!(!dir.join("audio.wav").exists());
         assert!(!capture_wav_path(&dir).exists());
         assert!(!partial_m4a_path(&dir).exists());
+        #[cfg(target_os = "macos")]
         let afinfo = Command::new("/usr/bin/afinfo")
             .arg(dir.join("audio.m4a"))
             .output()
             .expect("inspect finalized m4a");
+        #[cfg(target_os = "macos")]
         assert!(
             afinfo.status.success(),
             "afinfo rejected finalized m4a: {}",

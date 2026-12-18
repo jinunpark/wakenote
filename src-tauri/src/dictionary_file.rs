@@ -277,12 +277,14 @@ impl DictionaryFileStore {
     }
 
     pub fn editor_command(&self) -> Command {
-        let mut command = Command::new("/usr/bin/open");
+        let mut command = crate::platform::command(crate::platform::opener());
         command.arg(&self.path);
         command
     }
 
     pub fn open_in_default_editor(&self) -> Result<(), DictionaryFileError> {
+        #[cfg(windows)]
+        return crate::platform::windows::open(&self.path).map_err(DictionaryFileError::file);
         self.editor_command().spawn().map(|_| ()).map_err(|error| {
             DictionaryFileError::file(format!("could not open {}: {error}", self.path.display()))
         })
@@ -576,6 +578,9 @@ mod tests {
         let store = DictionaryFileStore::new(path.clone());
         let command = store.editor_command();
 
+        #[cfg(windows)]
+        assert_eq!(command.get_program(), "explorer.exe");
+        #[cfg(not(windows))]
         assert_eq!(command.get_program(), "/usr/bin/open");
         assert_eq!(
             command.get_args().collect::<Vec<_>>(),

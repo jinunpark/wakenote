@@ -199,8 +199,12 @@ fn submit(service: &WebhookService, id: u64, text: &str) {
     LiveWebhookTranscript::new(metadata(id)).finalize(service, &execution(text));
 }
 
-async fn until(mut predicate: impl FnMut() -> bool) {
-    timeout(Duration::from_secs(4), async {
+async fn until(predicate: impl FnMut() -> bool) {
+    until_with_limit(Duration::from_secs(4), predicate).await;
+}
+
+async fn until_with_limit(limit: Duration, mut predicate: impl FnMut() -> bool) {
+    timeout(limit, async {
         while !predicate() {
             tokio::time::sleep(Duration::from_millis(2)).await;
         }
@@ -405,9 +409,20 @@ async fn connection_refused_is_bounded_and_does_not_expose_the_url_in_logs() {
     let _log_config = crate::debug_log::GLOBAL_CONFIG_TEST_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let (service, logs, _) = start(settings(&endpoint), fast_policy());
+    // Windows can retry a refused TCP connection for several seconds.
+    // Let the socket return its error before the request deadline.
+    let policy = fast_policy();
+    #[cfg(windows)]
+    let policy = Policy {
+        timeout: Duration::from_secs(4),
+        ..policy
+    };
+    let (service, logs, _) = start(settings(&endpoint), policy);
     crate::debug_log::configure(Some(logs.path().to_path_buf()));
     submit(&service, 1, "private-transcript-body");
+    #[cfg(windows)]
+    until_with_limit(Duration::from_secs(17), || service.stats().failed == 1).await;
+    #[cfg(not(windows))]
     until(|| service.stats().failed == 1).await;
     assert_eq!(service.stats().retries, 3);
     let log_path = crate::debug_log::log_path_for(logs.path(), chrono::Local::now().date_naive());

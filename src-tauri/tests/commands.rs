@@ -362,7 +362,7 @@ fn backend_transcript_sidecars_include_recording_metadata_for_ui_links() {
     });
 
     write_transcript_sidecar(tmp.path(), "20260510/010203.txt", "linked transcript\n");
-    let audio_path = tmp.path().join("20260510/010203.m4a");
+    let audio_path = tmp.path().join("20260510").join("010203.m4a");
     std::fs::write(&audio_path, b"audio").expect("audio file");
 
     let transcripts = backend.recent_transcripts(1);
@@ -2409,6 +2409,8 @@ fn backend_logs_backfilled_jobs_when_enqueueing_backlog() {
     assert!(log.contains("[queue] state=backfilled"));
     assert!(log.contains("job_id=1"));
     assert!(log.contains("model=whisper-medium"));
+    #[cfg(windows)]
+    let log = log.replace('\\', "/");
     assert!(log.contains("20260506/230709.wav"));
 }
 
@@ -3758,7 +3760,9 @@ fn tray_menu_presentation_reflects_current_settings_and_status() {
 #[test]
 fn reveal_save_folder_request_uses_current_save_root() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    let home = std::env::var_os("HOME").expect("HOME should be set for path expansion tests");
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .expect("HOME should be set for path expansion tests");
     let mut backend = AppBackend::default();
     backend.update_settings(SettingsPatch {
         save_root: Some(tmp.path().to_string_lossy().to_string()),
@@ -3767,6 +3771,9 @@ fn reveal_save_folder_request_uses_current_save_root() {
 
     let request = reveal_save_folder_request(&backend.settings());
 
+    #[cfg(windows)]
+    assert_eq!(request.program, PathBuf::from("explorer.exe"));
+    #[cfg(not(windows))]
     assert_eq!(request.program, PathBuf::from("/usr/bin/open"));
     assert_eq!(request.path, tmp.path());
 
@@ -3789,6 +3796,9 @@ fn open_containing_folder_request_reveals_an_existing_file_in_finder() {
 
     let request = open_containing_folder_request(&transcript_path).expect("folder request");
 
+    #[cfg(windows)]
+    assert_eq!(request.program, PathBuf::from("explorer.exe"));
+    #[cfg(not(windows))]
     assert_eq!(request.program, PathBuf::from("/usr/bin/open"));
     assert_eq!(request.path, transcript_path);
     assert!(request.reveal);

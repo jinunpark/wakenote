@@ -1,3 +1,4 @@
+import { fileLabels } from "@/lib/platform-capabilities";
 import { CircleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -659,7 +660,7 @@ export default function App() {
           .map((failure) => `${failure.audio_path}: ${failure.error}`)
           .join("; ");
         setError(
-          `${outcome.failures.length} selected ${outcome.failures.length === 1 ? "recording was" : "recordings were"} not moved to Trash. ${detail}`,
+          `${outcome.failures.length} selected ${outcome.failures.length === 1 ? "recording was" : "recordings were"} not moved to ${fileLabels().trash}. ${detail}`,
         );
       }
       return outcome.removed_ids;

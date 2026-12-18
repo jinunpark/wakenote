@@ -1,3 +1,4 @@
+import { capabilities, fileLabels } from "@/lib/platform-capabilities";
 import {
   Check,
   ChevronLeft,
@@ -300,6 +301,7 @@ export function TranscriptsView({
   initialActiveDay?: string | null;
   today?: Date;
 }) {
+  const { manager, trash, systemTrash } = fileLabels();
   const todayDay = formatLocalDay(today);
 
   const availableDays = useMemo(() => {
@@ -845,7 +847,8 @@ export function TranscriptsView({
     hiddenCountByDay.get(effectiveActiveDay) ??
     (visibilityMode === "hidden" ? activeEntries.length : 0);
   const pendingCount = Math.max(0, availableCount - visibleCount - hiddenCount);
-  const hasPending = pendingCount > 0 && !isLoadingActive;
+  const hasPending =
+    capabilities?.platform !== "windows" && pendingCount > 0 && !isLoadingActive;
   const transcriptCountText =
     effectiveSourceFilter === ALL_SOURCE_FILTER
       ? `${activeEntries.length} transcript${activeEntries.length === 1 ? "" : "s"}`
@@ -921,7 +924,7 @@ export function TranscriptsView({
           </span>
           {exportState.status === "success" && onOpenExportFolder ? (
             <Button
-              aria-label="Show export in Finder"
+              aria-label={`Show export in ${manager}`}
               onClick={() =>
                 void onOpenExportFolder(exportState.result.destination_path)
               }
@@ -929,7 +932,7 @@ export function TranscriptsView({
               type="button"
               variant="secondary"
             >
-              <FolderOpen /> Show in Finder
+              <FolderOpen /> Show in {manager}
             </Button>
           ) : null}
         </section>
@@ -1206,7 +1209,7 @@ export function TranscriptsView({
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
-                    aria-label="Move selected transcript bundles to Trash"
+                    aria-label={`Move selected transcript bundles to ${trash}`}
                     disabled={trashMutating}
                     size="sm"
                     type="button"
@@ -1217,20 +1220,20 @@ export function TranscriptsView({
                     ) : (
                       <Trash2 />
                     )}
-                    {trashMutating ? "Moving…" : "Trash"}
+                    {trashMutating ? "Moving…" : trash}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>
                       Move {selectionCount} transcript
-                      {selectionCount === 1 ? "" : "s"} to Trash?
+                      {selectionCount === 1 ? "" : "s"} to {trash}?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                       Each selected recording moves as one recoverable bundle
                       containing its audio, transcript text, metadata JSON, and
                       error text when present. Nothing is permanently deleted
-                      until you empty the macOS Trash.
+                      until you empty the {systemTrash}.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -1239,7 +1242,7 @@ export function TranscriptsView({
                       variant="destructive"
                       onClick={() => void handleTrashSelected()}
                     >
-                      Move bundles to Trash
+                      Move bundles to {trash}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -1365,7 +1368,7 @@ export function TranscriptsView({
         ) : null}
         {trashError ? (
           <div className="warning-banner warning-banner--danger transcript-trash-error">
-            Move to Trash incomplete: {trashError}
+            Move to {trash} incomplete: {trashError}
           </div>
         ) : null}
         {reportError ? (
