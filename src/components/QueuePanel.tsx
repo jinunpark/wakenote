@@ -758,8 +758,7 @@ export function QueuePanel({
             ))}
           </div>
           <span className="queue-view-bar__hint">
-            Resolved outcomes stay in history until reprocessed or moved to
-            {trash}.
+            Resolved outcomes stay in history until reprocessed or moved to {trash}.
           </span>
         </div>
         {hasSelectableJobs ? (
@@ -833,16 +832,14 @@ export function QueuePanel({
                 <AlertDialogHeader>
                   <AlertDialogTitle>
                     Move {selectedIds.length}{" "}
-                    {selectedIds.length === 1 ? "recording" : "recordings"} to
-                    {trash}?
+                    {selectedIds.length === 1 ? "recording" : "recordings"} to {trash}?
                   </AlertDialogTitle>
                   <AlertDialogDescription>
                     Activity records will be removed and each selected recording
                     will move to the {systemTrash} as one bundle with its audio,
                     transcript text, metadata JSON, and error text when present.
                     Running tasks are cancelled first and move only after their
-                    worker exits. Bundles remain recoverable until you empty the
-                    {trash}.
+                    worker exits. Bundles remain recoverable until you empty the {trash}.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
