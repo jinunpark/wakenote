@@ -390,6 +390,9 @@ pub fn hide_overlay(app: &AppHandle) -> tauri::Result<()> {
     };
     if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
         let _ = window.emit(OVERLAY_EVENT, payload.clone());
+        #[cfg(windows)]
+        crate::platform::windows::overlay::hide(&window)?;
+        #[cfg(not(windows))]
         window.hide()?;
     }
     let _ = app.emit(OVERLAY_EVENT, payload);

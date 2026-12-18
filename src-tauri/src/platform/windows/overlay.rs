@@ -22,3 +22,12 @@ pub fn show(window: &tauri::WebviewWindow) -> tauri::Result<()> {
     }
     Ok(())
 }
+
+pub fn hide(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    // Native show bypasses Tao's visibility flag, so Tao can skip a matching hide.
+    let hwnd = HWND(window.hwnd()?.0);
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_HIDE);
+    }
+    Ok(())
+}
