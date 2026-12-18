@@ -1,0 +1,40 @@
+name: windows-build
+on:
+  push:
+    branches: [windows, 'ci/**']
+  pull_request:
+    branches: [windows]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      # Source assertions match LF literally, and timestamp fixtures use KST.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: pnpm install --frozen-lockfile
+      - run: tzutil /s "Korea Standard Time"
+      - run: pnpm test
+        env:
+          TZ: Asia/Seoul
+      - run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
+      - run: |
+          Remove-Item Env:HOME -ErrorAction SilentlyContinue
+          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --test windows_skeleton
+      - run: pnpm tauri build --config src-tauri/tauri.windows.conf.json --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WakeNote-Windows-x64
+          path: src-tauri/target/release/bundle/nsis/WakeNote_*_x64-setup.exe
+          if-no-files-found: error

@@ -282,7 +282,9 @@ impl TranscriptionQueue {
         }
 
         let id = self.enqueue_file(audio_path, model_id);
-        self.job_mut(id).expect("enqueued job").replay_recorded_audio = true;
+        self.job_mut(id)
+            .expect("enqueued job")
+            .replay_recorded_audio = true;
         Ok(id)
     }
 
