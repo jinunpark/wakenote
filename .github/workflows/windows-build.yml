@@ -30,7 +30,10 @@ jobs:
           TZ: Asia/Seoul
       - run: ./.github/workflows/stage-windows.ps1
       - run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features asr-sherpa
-      - run: |
+      - name: Run Windows integration tests with staged runtime DLLs
+        timeout-minutes: 15
+        run: |
+          $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"
           Remove-Item Env:HOME -ErrorAction SilentlyContinue
           cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --test windows_skeleton --test windows_ffmpeg --features asr-sherpa
       - run: pnpm tauri build --config src-tauri/tauri.windows.conf.json --bundles nsis --features asr-sherpa
@@ -39,7 +42,7 @@ jobs:
         run: |
           $installer = Get-Item bundle/nsis/WakeNote_*_x64-setup.exe
           Write-Host "Installer bytes: $($installer.Length)"
-          foreach ($file in 'wakenote.exe','sherpa-onnx-c-api.dll','onnxruntime.dll','onnxruntime_providers_shared.dll','vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','ffmpeg.exe','FFmpeg-LGPL.txt','FFmpeg-NOTICE.txt') {
+          foreach ($file in 'wakenote.exe','sherpa-onnx-c-api.dll','onnxruntime.dll','onnxruntime_providers_shared.dll','vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','msvcp140_1.dll','ffmpeg.exe','FFmpeg-LGPL.txt','FFmpeg-NOTICE.txt') {
             if (!(Test-Path $file -PathType Leaf)) { throw "Missing $file" }
           }
           ./ffmpeg.exe -v error -f lavfi -i sine=duration=1 sample.wav

@@ -513,8 +513,8 @@ fn main() {
         link_lib(&lib, is_dynamic);
     }
 
-    // Windows debug
-    if cfg!(all(debug_assertions, windows)) {
+    // The shared Windows archive uses the release CRT (/MD), even in Cargo debug builds.
+    if cfg!(all(debug_assertions, windows)) && !is_dynamic {
         link_lib("msvcrtd", true);
     }
 

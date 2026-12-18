@@ -17,7 +17,7 @@ foreach ($dll in 'sherpa-onnx-c-api.dll','onnxruntime.dll','onnxruntime_provider
 
 $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $crt = Get-Item "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" | Sort-Object FullName -Descending | Select-Object -First 1
-foreach ($dll in 'vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll') {
+foreach ($dll in 'vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','msvcp140_1.dll') {
     Copy-Item "$crt/$dll" $stage
 }
 
