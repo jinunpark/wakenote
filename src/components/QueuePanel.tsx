@@ -1,3 +1,4 @@
+import { fileLabels } from "@/lib/platform-capabilities";
 import {
   Ban,
   CheckCheck,
@@ -349,6 +350,7 @@ export function QueuePanel({
   onTrash?: (ids: number[]) => Promise<number[]>;
   onReprocess: (ids: number[], modelId: string) => Promise<boolean>;
 }) {
+  const { manager, trash, systemTrash } = fileLabels();
   const todayDay = formatLocalDay(new Date(nowMs));
   const [requestedPage, setRequestedPage] = useState(1);
   const [activeDay, setActiveDay] = useState(todayDay);
@@ -757,7 +759,7 @@ export function QueuePanel({
           </div>
           <span className="queue-view-bar__hint">
             Resolved outcomes stay in history until reprocessed or moved to
-            Trash.
+            {trash}.
           </span>
         </div>
         {hasSelectableJobs ? (
@@ -823,8 +825,8 @@ export function QueuePanel({
                   {trashing
                     ? "Moving…"
                     : selectedIds.length > 0
-                      ? `Move ${selectedIds.length} to Trash`
-                      : "Move to Trash"}
+                      ? `Move ${selectedIds.length} to ${trash}`
+                      : `Move to ${trash}`}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -832,15 +834,15 @@ export function QueuePanel({
                   <AlertDialogTitle>
                     Move {selectedIds.length}{" "}
                     {selectedIds.length === 1 ? "recording" : "recordings"} to
-                    Trash?
+                    {trash}?
                   </AlertDialogTitle>
                   <AlertDialogDescription>
                     Activity records will be removed and each selected recording
-                    will move to the macOS Trash as one bundle with its audio,
+                    will move to the {systemTrash} as one bundle with its audio,
                     transcript text, metadata JSON, and error text when present.
                     Running tasks are cancelled first and move only after their
                     worker exits. Bundles remain recoverable until you empty the
-                    Trash.
+                    {trash}.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -849,7 +851,7 @@ export function QueuePanel({
                     variant="destructive"
                     onClick={() => void handleTrash()}
                   >
-                    Move bundles to Trash
+                    Move bundles to {trash}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -1143,10 +1145,10 @@ export function QueuePanel({
                                 <Play data-icon="solo" />
                               </Button>
                               <Button
-                                aria-label={`Show in Finder: ${audioPathBasename(job.audio_path)}`}
+                                aria-label={`Show in ${manager}: ${audioPathBasename(job.audio_path)}`}
                                 onClick={() => onOpenFolder(job.audio_path)}
                                 size="icon"
-                                title="Show in Finder"
+                                title={`Show in ${manager}`}
                                 type="button"
                                 variant="ghost"
                               >
@@ -1187,10 +1189,10 @@ export function QueuePanel({
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button
-                                    aria-label={`Move task to Trash: ${audioPathBasename(job.audio_path)}`}
+                                    aria-label={`Move task to ${trash}: ${audioPathBasename(job.audio_path)}`}
                                     disabled={trashing}
                                     size="icon"
-                                    title="Move recording bundle to Trash"
+                                    title={`Move recording bundle to ${trash}`}
                                     type="button"
                                     variant="ghost"
                                   >
@@ -1200,11 +1202,11 @@ export function QueuePanel({
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>
-                                      Move this Activity task to Trash?
+                                      Move this Activity task to {trash}?
                                     </AlertDialogTitle>
                                     <AlertDialogDescription>
                                       {job.status === "running"
-                                        ? "The task will be cancelled now. Its recording bundle moves to Trash after the worker exits."
+                                        ? `The task will be cancelled now. Its recording bundle moves to ${trash} after the worker exits.`
                                         : "Its audio, transcript text, metadata JSON, and error text move together as one recoverable bundle."}
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
@@ -1218,7 +1220,7 @@ export function QueuePanel({
                                         void handleTrashIds([job.id])
                                       }
                                     >
-                                      Move task to Trash
+                                      Move task to {trash}
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>

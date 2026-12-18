@@ -1,3 +1,4 @@
+import { capabilities } from "@/lib/platform-capabilities";
 import { useEffect } from "react";
 import { CircleAlertIcon } from "lucide-react";
 import { LevelMeter } from "@/components/LevelMeter";
@@ -65,6 +66,7 @@ export function AudioSettings({
   actions: SettingsActions;
 }) {
   const { settings, status, microphones } = snapshot;
+  const windows = capabilities?.platform === "windows";
   const accessibilityPermission = snapshot.permissions.accessibility;
   const microphonePermission = snapshot.permissions.microphone;
   const screenRecordingPermission = snapshot.permissions.screen_recording;
@@ -76,20 +78,22 @@ export function AudioSettings({
         title="Permissions"
         description="Access required for live audio capture."
       >
-        <PermissionSetting
-          label="Accessibility Permission"
-          status={accessibilityPermission.label}
-          detail={accessibilityPermission.detail}
-          actionLabel={
-            accessibilityPermission.status === "granted"
-              ? null
-              : accessibilityPermission.can_open_settings ||
-                  accessibilityPermission.can_request
-                ? "Open System Settings"
-                : null
-          }
-          onAction={actions.onRequestAccessibilityPermission}
-        />
+        {!windows && (
+          <PermissionSetting
+            label="Accessibility Permission"
+            status={accessibilityPermission.label}
+            detail={accessibilityPermission.detail}
+            actionLabel={
+              accessibilityPermission.status === "granted"
+                ? null
+                : accessibilityPermission.can_open_settings ||
+                    accessibilityPermission.can_request
+                  ? "Open System Settings"
+                  : null
+            }
+            onAction={actions.onRequestAccessibilityPermission}
+          />
+        )}
         <PermissionSetting
           label="Microphone Permission"
           status={microphonePermission.label}
@@ -100,7 +104,9 @@ export function AudioSettings({
               : microphonePermission.can_request
                 ? "Allow Microphone"
                 : microphonePermission.can_open_settings
-                  ? "Open System Settings"
+                  ? windows
+                    ? "Open Windows Settings"
+                    : "Open System Settings"
                   : null
           }
           onAction={actions.onRequestMicrophonePermission}
@@ -113,21 +119,23 @@ export function AudioSettings({
             actions.onPatch({ system_audio_enabled })
           }
         />
-        <PermissionSetting
-          label="Screen Recording Permission"
-          status={screenRecordingPermission.label}
-          detail={screenRecordingPermission.detail}
-          actionLabel={
-            screenRecordingPermission.status === "granted"
-              ? null
-              : screenRecordingPermission.can_request
-                ? "Allow Screen Recording"
-                : screenRecordingPermission.can_open_settings
-                  ? "Open System Settings"
-                  : null
-          }
-          onAction={actions.onRequestScreenRecordingPermission}
-        />
+        {!windows && (
+          <PermissionSetting
+            label="Screen Recording Permission"
+            status={screenRecordingPermission.label}
+            detail={screenRecordingPermission.detail}
+            actionLabel={
+              screenRecordingPermission.status === "granted"
+                ? null
+                : screenRecordingPermission.can_request
+                  ? "Allow Screen Recording"
+                  : screenRecordingPermission.can_open_settings
+                    ? "Open System Settings"
+                    : null
+            }
+            onAction={actions.onRequestScreenRecordingPermission}
+          />
+        )}
       </SettingsCard>
 
       {settings.system_audio_enabled ? (
