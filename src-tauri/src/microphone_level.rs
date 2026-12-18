@@ -6,7 +6,10 @@ use crate::settings::CaptureMicrophoneEntry;
 #[cfg(target_os = "macos")]
 pub mod macos;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+pub use crate::platform::windows::microphone_level as macos;
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub mod macos {
     use super::{DeviceVolume, MicrophoneLevelError, MicrophoneVolumeBackend, SystemInputDevice};
 
