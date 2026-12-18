@@ -9,19 +9,23 @@ pub fn convert_to_pcm_wav(
     channels: Option<u16>,
 ) -> Result<(), String> {
     let _ = fs::remove_file(destination_path);
-    let mut native = Command::new("/usr/bin/afconvert");
-    native
-        .args(["-f", "WAVE", "-d"])
-        .arg(format!("LEI16@{sample_rate}"));
-    if let Some(channels) = channels {
-        native.arg("-c").arg(channels.to_string());
-    }
-    let native_output = native.arg(source_path).arg(destination_path).output();
-    if output_succeeded(&native_output, destination_path) {
-        return Ok(());
-    }
+    #[cfg(not(windows))]
+    let native_error = {
+        let mut native = Command::new("/usr/bin/afconvert");
+        native
+            .args(["-f", "WAVE", "-d"])
+            .arg(format!("LEI16@{sample_rate}"));
+        if let Some(channels) = channels {
+            native.arg("-c").arg(channels.to_string());
+        }
+        let native_output = native.arg(source_path).arg(destination_path).output();
+        if output_succeeded(&native_output, destination_path) {
+            return Ok(());
+        }
 
-    let native_error = command_failure_message("afconvert", &native_output);
+        let native_error = command_failure_message("afconvert", &native_output);
+        native_error
+    };
     let _ = fs::remove_file(destination_path);
 
     let mut fallback = ffmpeg_command();
@@ -40,6 +44,9 @@ pub fn convert_to_pcm_wav(
 
     let fallback_error = command_failure_message("ffmpeg", &fallback_output);
     let _ = fs::remove_file(destination_path);
+    #[cfg(windows)]
+    return Err(fallback_error);
+    #[cfg(not(windows))]
     Err(format!(
         "native decoder failed ({native_error}); fallback decoder failed ({fallback_error})"
     ))
@@ -51,18 +58,22 @@ pub fn encode_wav_to_m4a(
     bitrate_kbps: u32,
 ) -> Result<(), String> {
     let _ = fs::remove_file(destination_path);
-    let bitrate_bps = bitrate_kbps.saturating_mul(1_000).to_string();
-    let native_output = Command::new("/usr/bin/afconvert")
-        .args(["-f", "m4af", "-d", "aac@44100", "-b"])
-        .arg(&bitrate_bps)
-        .arg(source_path)
-        .arg(destination_path)
-        .output();
-    if output_succeeded(&native_output, destination_path) {
-        return Ok(());
-    }
+    #[cfg(not(windows))]
+    let native_error = {
+        let bitrate_bps = bitrate_kbps.saturating_mul(1_000).to_string();
+        let native_output = Command::new("/usr/bin/afconvert")
+            .args(["-f", "m4af", "-d", "aac@44100", "-b"])
+            .arg(&bitrate_bps)
+            .arg(source_path)
+            .arg(destination_path)
+            .output();
+        if output_succeeded(&native_output, destination_path) {
+            return Ok(());
+        }
 
-    let native_error = command_failure_message("afconvert", &native_output);
+        let native_error = command_failure_message("afconvert", &native_output);
+        native_error
+    };
     let _ = fs::remove_file(destination_path);
 
     // Some macOS releases expose afconvert while its AudioToolbox AAC
@@ -83,11 +94,37 @@ pub fn encode_wav_to_m4a(
 
     let fallback_error = command_failure_message("ffmpeg", &fallback_output);
     let _ = fs::remove_file(destination_path);
+    #[cfg(windows)]
+    return Err(fallback_error);
+    #[cfg(not(windows))]
     Err(format!(
         "native encoder failed ({native_error}); fallback encoder failed ({fallback_error})"
     ))
 }
 
+#[cfg(windows)]
+pub fn windows_ffmpeg(resource_dir: &Path) -> std::path::PathBuf {
+    let bundled = resource_dir.join("ffmpeg.exe");
+    if bundled.is_file() {
+        bundled
+    } else {
+        "ffmpeg.exe".into()
+    }
+}
+
+#[cfg(windows)]
+pub(crate) fn ffmpeg_command() -> Command {
+    // Tauri's Windows resource directory is the executable's parent.
+    let program = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(windows_ffmpeg))
+        .unwrap_or_else(|| "ffmpeg.exe".into());
+    let mut command = Command::new(program);
+    crate::platform::windows::process::no_window(&mut command);
+    command
+}
+
+#[cfg(not(windows))]
 pub(crate) fn ffmpeg_command() -> Command {
     for candidate in ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"] {
         if Path::new(candidate).exists() {

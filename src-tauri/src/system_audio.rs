@@ -1,4 +1,4 @@
-//! macOS system-audio capture backend built on ScreenCaptureKit.
+//! System audio capture using ScreenCaptureKit or WASAPI.
 //!
 //! [`SystemAudioInput`] is a sibling of [`crate::live_capture::CpalAudioInput`]:
 //! it implements [`AudioInputBackend`] so the same live-capture pipeline can be
@@ -11,7 +11,7 @@
 //! backend rather than rippling a new field into the microphone path).
 //!
 //! ScreenCaptureKit audio capture requires macOS 13+ and Screen Recording
-//! permission. On non-macOS targets `start` returns an `Unsupported` error.
+//! permission.
 
 use std::sync::Arc;
 
@@ -77,6 +77,13 @@ impl AudioInputBackend for SystemAudioInput {
         on_frame: Arc<dyn Fn(AudioFrame) + Send + Sync>,
     ) -> Result<Box<dyn AudioStreamHandle>, LiveCaptureError> {
         let sample_rate = config.sample_rate.unwrap_or(PIPELINE_SAMPLE_RATE);
+        #[cfg(windows)]
+        return crate::platform::windows::system_audio::start(
+            self.target_pid(),
+            sample_rate,
+            on_frame,
+        );
+        #[cfg(not(windows))]
         macos::start_system_audio(self.target.clone(), sample_rate, on_frame)
     }
 }
@@ -118,6 +125,9 @@ fn is_related_application(
 /// successful empty desktop so the watcher can diagnose permission and
 /// ScreenCaptureKit failures without treating them as "no matching source".
 pub fn enumerate_windows() -> Result<Vec<WindowSnapshot>, String> {
+    #[cfg(windows)]
+    return crate::platform::windows::system_audio::enumerate_windows();
+    #[cfg(not(windows))]
     macos::enumerate_windows()
 }
 
@@ -165,7 +175,7 @@ fn frame_duration_ms(mono_len: usize, sample_rate: u32) -> u64 {
     ms.max(1)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(windows, target_os = "macos")))]
 mod macos {
     use super::*;
 

@@ -28,12 +28,34 @@ jobs:
       - run: pnpm test
         env:
           TZ: Asia/Seoul
-      - run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
-      - run: |
+      - run: ./.github/workflows/stage-windows.ps1
+      - run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features asr-sherpa
+      - name: Run Windows integration tests with staged runtime DLLs
+        timeout-minutes: 15
+        run: |
+          $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"
           Remove-Item Env:HOME -ErrorAction SilentlyContinue
-          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --test windows_skeleton
-          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --lib windows_dictation_
-      - run: pnpm tauri build --config src-tauri/tauri.windows.conf.json --bundles nsis
+          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --test windows_skeleton --test windows_ffmpeg --features asr-sherpa
+      - name: Run Windows dictation tests
+        run: |
+          $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"
+          Remove-Item Env:HOME -ErrorAction SilentlyContinue
+          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features asr-sherpa --lib windows_dictation_
+      - run: pnpm tauri build --config src-tauri/tauri.windows.conf.json --bundles nsis --features asr-sherpa
+      - name: Check NSIS resources and encode M4A and MP3
+        working-directory: src-tauri/target/release
+        run: |
+          $installer = Get-Item bundle/nsis/WakeNote_*_x64-setup.exe
+          Write-Host "Installer bytes: $($installer.Length)"
+          foreach ($file in 'wakenote.exe','sherpa-onnx-c-api.dll','onnxruntime.dll','onnxruntime_providers_shared.dll','vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','msvcp140_1.dll','ffmpeg.exe','FFmpeg-LGPL.txt','FFmpeg-NOTICE.txt') {
+            if (!(Test-Path $file -PathType Leaf)) { throw "Missing $file" }
+          }
+          ./ffmpeg.exe -v error -f lavfi -i sine=duration=1 sample.wav
+          if ($LASTEXITCODE) { throw "WAV generation failed" }
+          ./ffmpeg.exe -v error -i sample.wav -c:a aac sample.m4a
+          if ($LASTEXITCODE) { throw "AAC encode failed" }
+          ./ffmpeg.exe -v error -i sample.wav -c:a libmp3lame sample.mp3
+          if ($LASTEXITCODE) { throw "MP3 encode failed" }
       - uses: actions/upload-artifact@v4
         with:
           name: WakeNote-Windows-x64

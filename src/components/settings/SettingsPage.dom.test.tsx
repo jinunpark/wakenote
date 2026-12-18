@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockSnapshot } from "@/lib/app-state";
+import * as platform from "@/lib/platform-capabilities";
 import type { AppSnapshot } from "@/lib/types";
 import { SettingsPage } from "./SettingsPage";
 import type { SettingsActions } from "./types";
@@ -968,6 +969,28 @@ describe("SettingsPage interactions", () => {
       errors.mock.calls.some((call) => String(call[0]).includes("same key")),
     ).toBe(false);
     errors.mockRestore();
+  });
+
+  it("explains Windows input volume and whole-system fallback", () => {
+    const caps = vi.spyOn(platform, "capabilities", "get").mockReturnValue({
+      platform: "windows",
+      supports_dock_icon: false,
+      supports_menu_bar_level: false,
+      supports_permission_drag_shelf: false,
+      supports_updater: false,
+      supports_per_app_system_audio: false,
+    });
+    try {
+      render(
+        <SettingsPage section="audio" onSectionChange={() => {}}
+          snapshot={mockSnapshot()} actions={makeActions()} />,
+      );
+      expect(screen.getAllByText(/system input volume/).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/macOS input volume/)).toBeNull();
+      expect(screen.getByText(/records all system audio/)).toBeTruthy();
+    } finally {
+      caps.mockRestore();
+    }
   });
 
   it("enables digital voice leveling by default and explains manual input volume", async () => {

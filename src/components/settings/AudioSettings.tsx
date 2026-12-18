@@ -1,3 +1,4 @@
+import { capabilities } from "@/lib/platform-capabilities";
 import { useEffect } from "react";
 import { CircleAlertIcon } from "lucide-react";
 import { LevelMeter } from "@/components/LevelMeter";
@@ -65,6 +66,7 @@ export function AudioSettings({
   actions: SettingsActions;
 }) {
   const { settings, status, microphones } = snapshot;
+  const windows = capabilities?.platform === "windows";
   const accessibilityPermission = snapshot.permissions.accessibility;
   const microphonePermission = snapshot.permissions.microphone;
   const screenRecordingPermission = snapshot.permissions.screen_recording;
@@ -76,20 +78,22 @@ export function AudioSettings({
         title="Permissions"
         description="Access required for live audio capture."
       >
-        <PermissionSetting
-          label="Accessibility Permission"
-          status={accessibilityPermission.label}
-          detail={accessibilityPermission.detail}
-          actionLabel={
-            accessibilityPermission.status === "granted"
-              ? null
-              : accessibilityPermission.can_open_settings ||
-                  accessibilityPermission.can_request
-                ? "Open System Settings"
-                : null
-          }
-          onAction={actions.onRequestAccessibilityPermission}
-        />
+        {!windows && (
+          <PermissionSetting
+            label="Accessibility Permission"
+            status={accessibilityPermission.label}
+            detail={accessibilityPermission.detail}
+            actionLabel={
+              accessibilityPermission.status === "granted"
+                ? null
+                : accessibilityPermission.can_open_settings ||
+                    accessibilityPermission.can_request
+                  ? "Open System Settings"
+                  : null
+            }
+            onAction={actions.onRequestAccessibilityPermission}
+          />
+        )}
         <PermissionSetting
           label="Microphone Permission"
           status={microphonePermission.label}
@@ -100,34 +104,43 @@ export function AudioSettings({
               : microphonePermission.can_request
                 ? "Allow Microphone"
                 : microphonePermission.can_open_settings
-                  ? "Open System Settings"
+                  ? windows
+                    ? "Open Windows Settings"
+                    : "Open System Settings"
                   : null
           }
           onAction={actions.onRequestMicrophonePermission}
         />
         <SettingSwitch
           label="Capture system audio"
-          description="Capture supported meeting and media applications."
+          description={
+            capabilities?.platform === "windows" &&
+            !capabilities.supports_per_app_system_audio
+              ? "This version of Windows records all system audio, even when you select one app."
+              : "Capture supported meeting and media applications."
+          }
           checked={settings.system_audio_enabled}
           onCheckedChange={(system_audio_enabled) =>
             actions.onPatch({ system_audio_enabled })
           }
         />
-        <PermissionSetting
-          label="Screen Recording Permission"
-          status={screenRecordingPermission.label}
-          detail={screenRecordingPermission.detail}
-          actionLabel={
-            screenRecordingPermission.status === "granted"
-              ? null
-              : screenRecordingPermission.can_request
-                ? "Allow Screen Recording"
-                : screenRecordingPermission.can_open_settings
-                  ? "Open System Settings"
-                  : null
-          }
-          onAction={actions.onRequestScreenRecordingPermission}
-        />
+        {!windows && (
+          <PermissionSetting
+            label="Screen Recording Permission"
+            status={screenRecordingPermission.label}
+            detail={screenRecordingPermission.detail}
+            actionLabel={
+              screenRecordingPermission.status === "granted"
+                ? null
+                : screenRecordingPermission.can_request
+                  ? "Allow Screen Recording"
+                  : screenRecordingPermission.can_open_settings
+                    ? "Open System Settings"
+                    : null
+            }
+            onAction={actions.onRequestScreenRecordingPermission}
+          />
+        )}
       </SettingsCard>
 
       {settings.system_audio_enabled ? (
@@ -158,7 +171,7 @@ export function AudioSettings({
         />
         <SettingSwitch
           label="Voice-aware Auto Level"
-          description="Detect speech locally and raise quiet voices without changing the macOS input volume."
+          description={`Detect speech locally and raise quiet voices without changing the ${capabilities?.platform === "windows" ? "system" : "macOS"} input volume.`}
           checked={settings.voice_auto_level_enabled}
           onCheckedChange={(voice_auto_level_enabled) =>
             actions.onPatch({ voice_auto_level_enabled })
@@ -335,8 +348,8 @@ function MicrophoneInputVolumeRows({
     const description = !available
       ? (level?.error ?? "This microphone is not currently available.")
       : !writable
-        ? "This microphone does not expose writable macOS input volume."
-        : "Current macOS input volume.";
+        ? "This microphone does not expose writable system input volume."
+        : "Current system input volume.";
 
     return (
       <SettingSlider
