@@ -113,7 +113,12 @@ export function AudioSettings({
         />
         <SettingSwitch
           label="Capture system audio"
-          description="Capture supported meeting and media applications."
+          description={
+            capabilities?.platform === "windows" &&
+            !capabilities.supports_per_app_system_audio
+              ? "This version of Windows records all system audio, even when you select one app."
+              : "Capture supported meeting and media applications."
+          }
           checked={settings.system_audio_enabled}
           onCheckedChange={(system_audio_enabled) =>
             actions.onPatch({ system_audio_enabled })
@@ -166,7 +171,7 @@ export function AudioSettings({
         />
         <SettingSwitch
           label="Voice-aware Auto Level"
-          description="Detect speech locally and raise quiet voices without changing the macOS input volume."
+          description={`Detect speech locally and raise quiet voices without changing the ${capabilities?.platform === "windows" ? "system" : "macOS"} input volume.`}
           checked={settings.voice_auto_level_enabled}
           onCheckedChange={(voice_auto_level_enabled) =>
             actions.onPatch({ voice_auto_level_enabled })
@@ -343,8 +348,8 @@ function MicrophoneInputVolumeRows({
     const description = !available
       ? (level?.error ?? "This microphone is not currently available.")
       : !writable
-        ? "This microphone does not expose writable macOS input volume."
-        : "Current macOS input volume.";
+        ? "This microphone does not expose writable system input volume."
+        : "Current system input volume.";
 
     return (
       <SettingSlider
