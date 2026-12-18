@@ -1099,7 +1099,7 @@ fn source_id_is_known(settings: &AppSettings, source_id: &str) -> bool {
 
 pub fn expand_user_path(path: impl AsRef<str>) -> PathBuf {
     let path = path.as_ref();
-    let Some(home) = std::env::var_os("HOME") else {
+    let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) else {
         return PathBuf::from(path);
     };
 
@@ -1107,7 +1107,7 @@ pub fn expand_user_path(path: impl AsRef<str>) -> PathBuf {
         return PathBuf::from(home);
     }
 
-    if let Some(rest) = path.strip_prefix("~/") {
+    if let Some(rest) = path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\")) {
         return PathBuf::from(home).join(rest);
     }
 
@@ -1796,6 +1796,9 @@ impl Default for AppSettings {
             selected_model: "whisper-medium".to_string(),
             meeting_model: default_meeting_model(),
             transcription_options: TranscriptionOptions::default(),
+            #[cfg(windows)]
+            model_directory: crate::platform::windows::paths::model_directory(),
+            #[cfg(not(windows))]
             model_directory: "~/Library/Application Support/WakeNote/models".to_string(),
             dictionary_enabled: true,
             dictionary: Vec::new(),

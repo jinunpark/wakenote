@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::collections::{HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -8780,7 +8782,7 @@ fn prepare_main_window_for_launch(
     settings: &AppSettings,
     show_dock_icon: bool,
 ) -> tauri::Result<()> {
-    if settings_window_should_open_on_launch(settings) {
+    if cfg!(windows) || settings_window_should_open_on_launch(settings) {
         ensure_main_window_visible(app, show_dock_icon)?;
     } else {
         apply_dock_icon_visibility(app, show_dock_icon)?;
@@ -9003,6 +9005,11 @@ fn log_frontend_error(message: String) {
     const MAX_MESSAGE_CHARS: usize = 8_000;
     let message: String = message.chars().take(MAX_MESSAGE_CHARS).collect();
     debug_log::error(format!("[frontend] {message}"));
+}
+
+#[tauri::command]
+fn get_platform_capabilities() -> wakenote::platform::PlatformCapabilities {
+    wakenote::platform::capabilities()
 }
 
 fn main() {
@@ -9297,6 +9304,7 @@ fn main() {
         })
         .invoke_handler(with_command_logging(tauri::generate_handler![
             log_frontend_error,
+            get_platform_capabilities,
             app_updater::check_for_update,
             app_updater::update_install_readiness,
             app_updater::open_update_release,
@@ -9475,7 +9483,50 @@ fn main() {
                 _ => {}
             }
 
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(windows)]
+            match event {
+                tauri::RunEvent::ExitRequested { code, api, .. } => {
+                    let (settings, mut runtime_active) = app
+                        .try_state::<BackendState>()
+                        .and_then(|state| {
+                            state.lock().ok().map(|backend| {
+                                let status = backend.app_status();
+                                let runtime_active = status.live_input_active
+                                    || status.queue.running_count > 0
+                                    || backend.live_capture_should_run();
+                                (backend.settings(), runtime_active)
+                            })
+                        })
+                        .unwrap_or_else(|| (AppSettings::default(), false));
+                    let manual_meeting_active = app
+                        .try_state::<ManualMeetingRecordingState>()
+                        .and_then(|state| {
+                            state
+                                .lock()
+                                .ok()
+                                .map(|runtime| runtime.session.is_some())
+                        })
+                        .unwrap_or(false);
+                    runtime_active |= manual_meeting_active;
+                    let show_tray_icon = settings
+                        .show_tray_icon;
+                    let intentional_quit = app
+                        .try_state::<IntentionalQuitState>()
+                        .map(|state| state.load(Ordering::SeqCst))
+                        .unwrap_or(false);
+                    let decision =
+                        exit_request_decision(code, show_tray_icon, runtime_active, intentional_quit);
+                    if matches!(decision, ExitRequestDecision::Prevent) {
+                        api.prevent_exit();
+                    } else {
+                        finalize_manual_meeting_before_exit(app);
+                    }
+                }
+                tauri::RunEvent::Exit => debug_log::flush(Duration::from_millis(500)),
+                _ => {}
+            }
+
+            #[cfg(not(any(windows, target_os = "macos")))]
             let _ = (app, event);
         });
 }

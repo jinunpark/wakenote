@@ -38,6 +38,9 @@ pub(crate) struct UpdateReadiness {
 }
 
 fn require_update_window(window: &tauri::WebviewWindow) -> Result<(), String> {
+    if cfg!(windows) {
+        return Err("Updates are disabled on Windows.".into());
+    }
     if window.label() == "main" {
         Ok(())
     } else {

@@ -1888,24 +1888,31 @@ fn load_verified_whisper_model<T>(
     load: impl FnOnce(&[u8]) -> Result<T, TranscriptionError>,
 ) -> Result<T, TranscriptionError> {
     const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
-    let file = std::fs::File::open(model_path)
-        .map_err(|error| TranscriptionError::Engine(format!("Cannot read Whisper model: {error}")))?;
-    let metadata = file
-        .metadata()
-        .map_err(|error| TranscriptionError::Engine(format!("Cannot inspect Whisper model: {error}")))?;
-    let untrusted = || TranscriptionError::Engine(
+    let file = std::fs::File::open(model_path).map_err(|error| {
+        TranscriptionError::Engine(format!("Cannot read Whisper model: {error}"))
+    })?;
+    let metadata = file.metadata().map_err(|error| {
+        TranscriptionError::Engine(format!("Cannot inspect Whisper model: {error}"))
+    })?;
+    let untrusted = || {
+        TranscriptionError::Engine(
         "Whisper model is not a verified supported model. Install it from Settings > Models. Custom or modified Whisper files cannot be loaded.".to_string(),
-    );
+    )
+    };
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_MODEL_BYTES {
         return Err(untrusted());
     }
     let mut bytes = Vec::new();
-    bytes.try_reserve_exact(metadata.len() as usize).map_err(|_| {
-        TranscriptionError::Engine("Not enough memory to verify the Whisper model.".to_string())
-    })?;
+    bytes
+        .try_reserve_exact(metadata.len() as usize)
+        .map_err(|_| {
+            TranscriptionError::Engine("Not enough memory to verify the Whisper model.".to_string())
+        })?;
     file.take(MAX_MODEL_BYTES + 1)
         .read_to_end(&mut bytes)
-        .map_err(|error| TranscriptionError::Engine(format!("Cannot read Whisper model: {error}")))?;
+        .map_err(|error| {
+            TranscriptionError::Engine(format!("Cannot read Whisper model: {error}"))
+        })?;
     if bytes.len() as u64 > MAX_MODEL_BYTES {
         return Err(untrusted());
     }
@@ -2236,7 +2243,12 @@ mod tests {
         let result = load_verified_whisper_model::<()>(&model, &["0".repeat(64)], |_| {
             panic!("untrusted data must never reach the native loader");
         });
-        assert!(result.unwrap_err().to_string().contains("verified supported model"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("verified supported model")
+        );
     }
 
     #[test]
@@ -2250,20 +2262,30 @@ mod tests {
             std::fs::write(&model, b"replacement bytes").unwrap();
             assert_eq!(bytes, original);
             Ok(())
-        }).unwrap();
-        assert!(load_verified_whisper_model::<()>(&model, &[digest], |_| {
-            panic!("modified data must not reach the loader");
-        }).is_err());
+        })
+        .unwrap();
+        assert!(
+            load_verified_whisper_model::<()>(&model, &[digest], |_| {
+                panic!("modified data must not reach the loader");
+            })
+            .is_err()
+        );
     }
 
     #[test]
     fn whisper_rejects_oversized_files_without_reading_them() {
         let directory = tempfile::tempdir().unwrap();
         let model = directory.path().join("oversized.bin");
-        std::fs::File::create(&model).unwrap().set_len(2 * 1024 * 1024 * 1024 + 1).unwrap();
-        assert!(load_verified_whisper_model::<()>(&model, &[], |_| {
-            panic!("oversized data must not reach the loader");
-        }).is_err());
+        std::fs::File::create(&model)
+            .unwrap()
+            .set_len(2 * 1024 * 1024 * 1024 + 1)
+            .unwrap();
+        assert!(
+            load_verified_whisper_model::<()>(&model, &[], |_| {
+                panic!("oversized data must not reach the loader");
+            })
+            .is_err()
+        );
     }
 
     #[test]
@@ -2273,22 +2295,34 @@ mod tests {
         let bytes = b"custom synthetic model";
         std::fs::write(&model, bytes).unwrap();
         let supplied_checksum = format!("{:x}", Sha256::digest(bytes));
-        std::fs::write(directory.path().join("model-registry.json"), serde_json::json!([{
-            "id": "custom",
-            "display_name": "Custom",
-            "engine": "whisper.cpp",
-            "provider_runtime": "whisper-rs",
-            "download_url": null,
-            "checksum_sha256": supplied_checksum,
-            "size_mb": 1,
-            "languages": ["en"],
-            "speed_score": 1,
-            "accuracy_score": 1,
-            "offline": true
-        }]).to_string()).unwrap();
-        let registry = ModelStore::new(directory.path()).load_model_registry().unwrap();
-        assert_eq!(registry["custom"].checksum_sha256.as_deref(), Some(supplied_checksum.as_str()));
-        let error = cached_whisper_context(&model).err().expect("untrusted model rejected");
+        std::fs::write(
+            directory.path().join("model-registry.json"),
+            serde_json::json!([{
+                "id": "custom",
+                "display_name": "Custom",
+                "engine": "whisper.cpp",
+                "provider_runtime": "whisper-rs",
+                "download_url": null,
+                "checksum_sha256": supplied_checksum,
+                "size_mb": 1,
+                "languages": ["en"],
+                "speed_score": 1,
+                "accuracy_score": 1,
+                "offline": true
+            }])
+            .to_string(),
+        )
+        .unwrap();
+        let registry = ModelStore::new(directory.path())
+            .load_model_registry()
+            .unwrap();
+        assert_eq!(
+            registry["custom"].checksum_sha256.as_deref(),
+            Some(supplied_checksum.as_str())
+        );
+        let error = cached_whisper_context(&model)
+            .err()
+            .expect("untrusted model rejected");
         assert!(error.to_string().contains("verified supported model"));
     }
 
@@ -2374,10 +2408,7 @@ mod tests {
         let silent = silent_audio_execution(&silent_path, "openai-gpt-transcribe")
             .expect("silent audio is skipped");
         assert_eq!(silent.text, "");
-        assert_eq!(
-            silent.issue.expect("issue").code,
-            QueueIssueCode::NoSpeech
-        );
+        assert_eq!(silent.issue.expect("issue").code, QueueIssueCode::NoSpeech);
         assert_eq!(silent.effective_model_id, "openai-gpt-transcribe");
 
         assert!(

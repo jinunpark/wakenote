@@ -1,0 +1,14 @@
+{
+  "build": {
+    "beforeBuildCommand": "pnpm exec tsc --noEmit && pnpm exec vite build",
+    "beforeDevCommand": "pnpm dev"
+  },
+  "bundle": {
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "nsis": { "installMode": "currentUser" },
+      "webviewInstallMode": { "type": "downloadBootstrapper" }
+    }
+  }
+}

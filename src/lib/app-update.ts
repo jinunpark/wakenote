@@ -1,3 +1,4 @@
+import { capabilities } from "./platform-capabilities";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -30,7 +31,7 @@ export const UPDATE_CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 export const UPDATE_RETRY_INTERVAL = 60 * 60 * 1000;
 
 export function supportsAppUpdates() {
-  return typeof window !== "undefined" && isTauri();
+  return typeof window !== "undefined" && isTauri() && capabilities?.supports_updater === true;
 }
 
 export function checkForAppUpdate(): Promise<UpdateInfo> {
