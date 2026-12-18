@@ -25,13 +25,14 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - run: pnpm install --frozen-lockfile
       - run: tzutil /s "Korea Standard Time"
+      - run: choco install ffmpeg -y --no-progress
       - run: pnpm test
         env:
           TZ: Asia/Seoul
       - run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
       - run: |
           Remove-Item Env:HOME -ErrorAction SilentlyContinue
-          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --test windows_skeleton
+          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
       - run: pnpm tauri build --config src-tauri/tauri.windows.conf.json --bundles nsis
       - uses: actions/upload-artifact@v4
         with:

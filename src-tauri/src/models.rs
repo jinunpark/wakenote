@@ -598,7 +598,7 @@ impl ModelStore {
             &archive_path,
             downloaded_bytes,
             final_total,
-            Path::new("/usr/bin/tar"),
+            &tar_program(),
         )
         .inspect_err(|error| {
             let _ = std::fs::remove_file(&archive_path);
@@ -691,7 +691,7 @@ impl ModelStore {
         let staging = tempfile::Builder::new()
             .prefix(".wakenote-model-")
             .tempdir_in(&self.model_directory)?;
-        let mut child = Command::new(tar_path)
+        let mut child = crate::platform::command(tar_path)
             .arg("xjf")
             .arg(archive_path)
             .arg("-C")
@@ -988,7 +988,7 @@ impl ModelStore {
 
         if !python_path.is_file() {
             if let Some(uv_path) = uv_path.as_ref() {
-                let mut command = Command::new(uv_path);
+                let mut command = crate::platform::command(uv_path);
                 command
                     .arg("venv")
                     .arg("--python")
@@ -1002,7 +1002,7 @@ impl ModelStore {
                             .to_string(),
                     )
                 })?;
-                let mut command = Command::new(python);
+                let mut command = crate::platform::command(python);
                 command.arg("-m").arg("venv").arg(&runtime_dir);
                 self.run_qwen_setup_command(&model.id, &mut command)?;
             }
@@ -1016,7 +1016,7 @@ impl ModelStore {
         }
 
         if let Some(uv_path) = uv_path.as_ref() {
-            let mut command = Command::new(uv_path);
+            let mut command = crate::platform::command(uv_path);
             command
                 .arg("pip")
                 .arg("install")
@@ -1025,7 +1025,7 @@ impl ModelStore {
                 .args(QWEN3_ASR_PACKAGES);
             self.run_qwen_setup_command(&model.id, &mut command)?;
         } else {
-            let mut command = Command::new(&python_path);
+            let mut command = crate::platform::command(&python_path);
             command
                 .arg("-m")
                 .arg("pip")
@@ -1052,7 +1052,7 @@ impl ModelStore {
             "import sys\n",
             "snapshot_download(repo_id=sys.argv[1], local_dir=sys.argv[2])\n"
         );
-        let mut command = Command::new(&python_path);
+        let mut command = crate::platform::command(&python_path);
         command
             .arg("-c")
             .arg(download_script)
@@ -1502,7 +1502,7 @@ fn find_qwen_uv() -> Option<PathBuf> {
     candidates.push(PathBuf::from("uv"));
 
     candidates.into_iter().find(|path| {
-        Command::new(path)
+        crate::platform::command(path)
             .arg("--version")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -1523,7 +1523,7 @@ fn find_qwen_python() -> Option<PathBuf> {
     ]);
 
     candidates.into_iter().find(|path| {
-        Command::new(path)
+        crate::platform::command(path)
             .arg("-c")
             .arg("import sys; raise SystemExit(sys.version_info < (3, 10))")
             .stdout(Stdio::null())
@@ -1534,9 +1534,16 @@ fn find_qwen_python() -> Option<PathBuf> {
 }
 
 impl ModelStore {
+    #[cfg(windows)]
     fn available_disk_space(&self) -> Result<u64, ModelStoreError> {
         std::fs::create_dir_all(&self.model_directory)?;
-        let output = Command::new("/bin/df")
+        Ok(crate::platform::windows::free_space(&self.model_directory)?)
+    }
+
+    #[cfg(not(windows))]
+    fn available_disk_space(&self) -> Result<u64, ModelStoreError> {
+        std::fs::create_dir_all(&self.model_directory)?;
+        let output = crate::platform::command("/bin/df")
             .arg("-Pk")
             .arg(&self.model_directory)
             .output()?;
@@ -2057,6 +2064,18 @@ pub fn default_model_registry() -> BTreeMap<String, ModelDescriptor> {
     registry
 }
 
+fn tar_program() -> PathBuf {
+    #[cfg(windows)]
+    {
+        PathBuf::from(std::env::var_os("SystemRoot").expect("Windows requires SystemRoot"))
+            .join(r"System32\tar.exe")
+    }
+    #[cfg(not(windows))]
+    {
+        PathBuf::from("/usr/bin/tar")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2340,12 +2359,10 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     fn build_sherpa_archive(model_id: &str) -> Vec<u8> {
         build_sherpa_archive_with(model_id, |_| {})
     }
 
-    #[cfg(unix)]
     fn build_sherpa_archive_with(model_id: &str, prepare: impl FnOnce(&Path)) -> Vec<u8> {
         let tmp = tempfile::tempdir().expect("archive tempdir");
         let spec = sherpa_model_spec(model_id).expect("sherpa model spec");
@@ -2360,7 +2377,7 @@ mod tests {
         prepare(tmp.path());
         let archive_dir = tempfile::tempdir().expect("archive output");
         let archive = archive_dir.path().join("model.tar.bz2");
-        let output = Command::new("/usr/bin/tar")
+        let output = crate::platform::command(tar_program())
             .arg("cjf")
             .arg(&archive)
             .arg("-C")
@@ -2645,7 +2662,28 @@ mod tests {
         assert!(!dir.exists());
     }
 
-    #[cfg(unix)]
+    #[cfg(windows)]
+    #[test]
+    fn windows_space_and_unsafe_archive() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = ModelStore::new(tmp.path().to_owned());
+        assert!(store.available_disk_space().unwrap() > 0);
+        let archive = tmp.path().join("bad.tar.bz2");
+        std::fs::write(&archive, include_bytes!("../tests/traversal.tar.bz2")).unwrap();
+        assert!(
+            store
+                .extract_sherpa_archive_with_tar(
+                    "sensevoice-small",
+                    &archive,
+                    0,
+                    None,
+                    &tar_program()
+                )
+                .is_err()
+        );
+        assert!(!tmp.path().join("escape").exists());
+    }
+
     #[test]
     fn download_and_extract_sherpa_model_accepts_http_archive_fixture() {
         let tmp = tempfile::tempdir().expect("tempdir");

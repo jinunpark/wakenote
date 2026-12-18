@@ -422,7 +422,7 @@ pub fn reconcile_device_id_in_settings(
 
 pub fn reveal_save_folder_request(settings: &AppSettings) -> RevealSaveFolderRequest {
     RevealSaveFolderRequest {
-        program: PathBuf::from("/usr/bin/open"),
+        program: PathBuf::from(crate::platform::opener()),
         path: expand_user_path(&settings.save_root),
         reveal: false,
     }
@@ -449,7 +449,7 @@ pub fn open_containing_folder_request(
         return Err("containing folder does not exist".to_string());
     }
     Ok(RevealSaveFolderRequest {
-        program: PathBuf::from("/usr/bin/open"),
+        program: PathBuf::from(crate::platform::opener()),
         path,
         reveal,
     })

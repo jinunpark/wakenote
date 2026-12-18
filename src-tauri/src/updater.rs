@@ -5,7 +5,7 @@ use std::{
     fs::{self, File},
     io::{Read, Write},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
     sync::{
         Mutex,
         atomic::{AtomicBool, Ordering as AtomicOrdering},
@@ -595,7 +595,9 @@ pub fn open_release(release_version: Option<&str>) -> Result<(), String> {
     } else {
         RELEASES.into()
     };
-    Command::new("/usr/bin/open")
+    #[cfg(windows)]
+    return crate::platform::windows::open(&url);
+    crate::platform::command("/usr/bin/open")
         .arg(url)
         .status()
         .map_err(|_| "Could not open the GitHub release page.".to_string())?
@@ -682,7 +684,7 @@ fn copy_verified(
 }
 
 fn command_ok(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), String> {
-    let result = Command::new(program)
+    let result = crate::platform::command(program)
         .args(args)
         .stdin(Stdio::null())
         .output()
@@ -694,7 +696,7 @@ fn command_ok(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), String> {
 }
 
 fn plist_value(bundle: &Path, key: &str) -> Result<String, String> {
-    let output = Command::new("/usr/bin/plutil")
+    let output = crate::platform::command("/usr/bin/plutil")
         .args(["-extract", key, "raw", "-o", "-"])
         .arg(bundle.join("Contents/Info.plist"))
         .output()
@@ -743,7 +745,7 @@ fn verify_bundle(bundle: &Path, expected: &str) -> Result<(), String> {
 struct MountedDmg(PathBuf);
 impl Drop for MountedDmg {
     fn drop(&mut self) {
-        let _ = Command::new("/usr/bin/hdiutil")
+        let _ = crate::platform::command("/usr/bin/hdiutil")
             .args(["detach", "-quiet", "-force"])
             .arg(&self.0)
             .output();
@@ -852,7 +854,7 @@ fn prepare_for_destination(
 
 impl PreparedUpdate {
     pub fn launch(self) -> Result<(), String> {
-        Command::new("/bin/bash")
+        crate::platform::command("/bin/bash")
             .args(["--noprofile", "--norc"])
             .arg(self.staging.path().join("install.sh"))
             .arg(std::process::id().to_string())

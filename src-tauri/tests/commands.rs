@@ -3758,7 +3758,9 @@ fn tray_menu_presentation_reflects_current_settings_and_status() {
 #[test]
 fn reveal_save_folder_request_uses_current_save_root() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    let home = std::env::var_os("HOME").expect("HOME should be set for path expansion tests");
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .expect("HOME should be set for path expansion tests");
     let mut backend = AppBackend::default();
     backend.update_settings(SettingsPatch {
         save_root: Some(tmp.path().to_string_lossy().to_string()),
@@ -3767,6 +3769,9 @@ fn reveal_save_folder_request_uses_current_save_root() {
 
     let request = reveal_save_folder_request(&backend.settings());
 
+    #[cfg(windows)]
+    assert_eq!(request.program, PathBuf::from("explorer.exe"));
+    #[cfg(not(windows))]
     assert_eq!(request.program, PathBuf::from("/usr/bin/open"));
     assert_eq!(request.path, tmp.path());
 
@@ -3789,6 +3794,9 @@ fn open_containing_folder_request_reveals_an_existing_file_in_finder() {
 
     let request = open_containing_folder_request(&transcript_path).expect("folder request");
 
+    #[cfg(windows)]
+    assert_eq!(request.program, PathBuf::from("explorer.exe"));
+    #[cfg(not(windows))]
     assert_eq!(request.program, PathBuf::from("/usr/bin/open"));
     assert_eq!(request.path, transcript_path);
     assert!(request.reveal);

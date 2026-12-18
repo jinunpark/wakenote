@@ -171,7 +171,9 @@ fn output_paths_use_date_time_format_and_collision_suffix() {
 
 #[test]
 fn user_paths_expand_current_home_tilde_without_rewriting_other_paths() {
-    let home = std::env::var_os("HOME").expect("HOME should be set for path expansion tests");
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .expect("HOME should be set for path expansion tests");
 
     assert_eq!(
         expand_user_path("~/Documents/WakeNote"),
@@ -214,6 +216,12 @@ fn default_settings_match_prd_mvp_defaults() {
     assert_eq!(settings.max_chunk_ms, 180_000);
     assert_eq!(settings.selected_model, "whisper-medium");
     assert_eq!(settings.save_root, "~/Documents/WakeNote");
+    #[cfg(windows)]
+    assert_eq!(
+        settings.model_directory,
+        wakenote::platform::windows::paths::model_directory()
+    );
+    #[cfg(not(windows))]
     assert_eq!(
         settings.model_directory,
         "~/Library/Application Support/WakeNote/models"

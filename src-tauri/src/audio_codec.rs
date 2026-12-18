@@ -9,7 +9,7 @@ pub fn convert_to_pcm_wav(
     channels: Option<u16>,
 ) -> Result<(), String> {
     let _ = fs::remove_file(destination_path);
-    let mut native = Command::new("/usr/bin/afconvert");
+    let mut native = crate::platform::command("/usr/bin/afconvert");
     native
         .args(["-f", "WAVE", "-d"])
         .arg(format!("LEI16@{sample_rate}"));
@@ -52,7 +52,7 @@ pub fn encode_wav_to_m4a(
 ) -> Result<(), String> {
     let _ = fs::remove_file(destination_path);
     let bitrate_bps = bitrate_kbps.saturating_mul(1_000).to_string();
-    let native_output = Command::new("/usr/bin/afconvert")
+    let native_output = crate::platform::command("/usr/bin/afconvert")
         .args(["-f", "m4af", "-d", "aac@44100", "-b"])
         .arg(&bitrate_bps)
         .arg(source_path)
@@ -91,16 +91,16 @@ pub fn encode_wav_to_m4a(
 pub(crate) fn ffmpeg_command() -> Command {
     for candidate in ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"] {
         if Path::new(candidate).exists() {
-            return Command::new(candidate);
+            return crate::platform::command(candidate);
         }
     }
     if let Some(home) = std::env::var_os("HOME") {
         let candidate = std::path::PathBuf::from(home).join(".local/bin/ffmpeg");
         if candidate.exists() {
-            return Command::new(candidate);
+            return crate::platform::command(candidate);
         }
     }
-    Command::new("ffmpeg")
+    crate::platform::command("ffmpeg")
 }
 
 fn output_succeeded(output: &std::io::Result<Output>, destination_path: &Path) -> bool {
