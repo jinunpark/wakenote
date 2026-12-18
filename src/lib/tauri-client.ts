@@ -1,3 +1,4 @@
+import { releaseAudio } from "./audio-playback";
 import { invoke } from "@tauri-apps/api/core";
 import { webhookUrlError } from "./live-webhook";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -2301,9 +2302,7 @@ async function withReleasedAudio<T>(
         ).filter(matches);
   const released = players.map((audio) => {
     const src = audio.getAttribute("src");
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
+    releaseAudio(audio);
     return { audio, src, path: audio.dataset.audioPath };
   });
   let result: T | undefined;

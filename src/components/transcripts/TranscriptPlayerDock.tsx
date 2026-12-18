@@ -1,5 +1,6 @@
+import { useRecordingAudio } from "@/hooks/use-recording-audio";
 import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { audioPlaybackUrlFromPath, initialAudioPlaybackSource } from "@/lib/audio-playback";
@@ -28,7 +29,7 @@ export function TranscriptPlayerDock({
     initialAudioPlaybackSource(audioPath),
   );
   const [audioError, setAudioError] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRecordingAudio(audioSource);
 
   useEffect(() => {
     if (!audioPath) return;

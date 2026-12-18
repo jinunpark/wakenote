@@ -1,3 +1,4 @@
+import { useRecordingAudio } from "@/hooks/use-recording-audio";
 import { XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export function ActivityAudioPlayer({
   const [audioSource, setAudioSource] = useState(() =>
     initialAudioPlaybackSource(job.audio_path),
   );
+  const audioRef = useRecordingAudio(audioSource);
   const [audioError, setAudioError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,6 +63,7 @@ export function ActivityAudioPlayer({
         </span>
       </div>
       <audio
+        ref={audioRef}
         data-job-id={job.id}
         data-audio-path={job.audio_path}
         autoPlay
