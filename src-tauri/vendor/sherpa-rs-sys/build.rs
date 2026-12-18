@@ -49,8 +49,13 @@ fn add_search_path<P: AsRef<Path>>(path: P) {
 fn copy_file(src: PathBuf, dst: PathBuf) {
     if let Err(err) = std::fs::hard_link(&src, &dst) {
         debug_log!("Failed to hardlink {:?}. fallback to copy.", err);
-        fs::copy(&src, &dst)
-            .unwrap_or_else(|_| panic!("Failed to copy {} to {}", src.display(), dst.display()));
+        fs::copy(&src, &dst).unwrap_or_else(|copy_err| {
+            panic!(
+                "Failed to copy {} to {}: {copy_err} (hard link: {err})",
+                src.display(),
+                dst.display()
+            )
+        });
     }
 }
 
@@ -363,7 +368,11 @@ fn main() {
         if let Some(dist) = DIST_TABLE.get(&target, &mut is_dynamic) {
             debug_log!("is_dynamic after: {}", is_dynamic);
             optional_dist = Some(dist.clone());
-            let mut cache_dir = if let Some(dir) = get_cache_dir() {
+            // Hosted Windows runners put the user cache on C: and Cargo on D:.
+            // Keep extracted DLLs on the target volume so hard links work.
+            let mut cache_dir = if target_os == "windows" {
+                target_dir.join("sherpa-rs").join(&dist.checksum)
+            } else if let Some(dir) = get_cache_dir() {
                 dir.join(target.clone()).join(&dist.checksum)
             } else {
                 println!("cargo:warning=Could not determine cache directory, using OUT_DIR");
