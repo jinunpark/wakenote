@@ -85,6 +85,8 @@ mod tests {
                     mode,
                 )
                 .unwrap();
+            // Registration latches the shortcut until the first idle poll.
+            assert!(runtime.handle_modifiers(sample(|_| false)).is_empty());
             let pressed = sample(|key| keys.contains(&key));
             assert_eq!(pressed.canonical_string().as_deref(), Some(shortcut));
             assert_eq!(runtime.handle_modifiers(pressed), vec![(Pressed, mode)]);
