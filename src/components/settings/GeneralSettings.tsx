@@ -1,3 +1,4 @@
+import { capabilities } from "@/lib/platform-capabilities";
 import type { AppSettings } from "@/lib/types";
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ export function GeneralSettings({
   settings: AppSettings;
   onPatch: (patch: Partial<AppSettings>) => void;
 }) {
+  const windows = capabilities?.platform === "windows";
   return (
     <SettingsGrid maxColumns={2}>
       <SettingsCard title="Capture behavior" description="Default recording lifecycle.">
@@ -70,18 +72,20 @@ export function GeneralSettings({
             onChange={(event) => onPatch({ theme_primary_color: event.currentTarget.value })}
           />
         </Field>
+        {!windows && (
+          <SettingSwitch
+            label="Show Dock icon"
+            checked={settings.show_dock_icon}
+            onCheckedChange={(show_dock_icon) => onPatch({ show_dock_icon })}
+          />
+        )}
         <SettingSwitch
-          label="Show Dock icon"
-          checked={settings.show_dock_icon}
-          onCheckedChange={(show_dock_icon) => onPatch({ show_dock_icon })}
-        />
-        <SettingSwitch
-          label="Show menu bar icon"
+          label={windows ? "Show system tray icon" : "Show menu bar icon"}
           checked={settings.show_tray_icon}
           onCheckedChange={(show_tray_icon) => onPatch({ show_tray_icon })}
         />
         <SettingSelect
-          label="Menu bar icon left click"
+          label={windows ? "System tray icon left click" : "Menu bar icon left click"}
           description="Right click uses the other action."
           value={settings.tray_left_click_action}
           options={[
@@ -90,27 +94,31 @@ export function GeneralSettings({
           ]}
           onValueChange={(tray_left_click_action) => onPatch({ tray_left_click_action })}
         />
-        <SettingSwitch
-          label="Show input level in menu bar"
-          description="Show the live Primary input level in dBFS beside the menu bar icon while input is running."
-          checked={settings.show_menu_bar_level}
-          disabled={!settings.show_tray_icon}
-          onCheckedChange={(show_menu_bar_level) => onPatch({ show_menu_bar_level })}
-        />
-        <SettingSwitch
-          label="Show dB unit"
-          description="Follow the menu bar input level with dB. Turn it off to show the number alone."
-          checked={settings.show_menu_bar_level_unit}
-          disabled={!settings.show_tray_icon || !settings.show_menu_bar_level}
-          onCheckedChange={(show_menu_bar_level_unit) => onPatch({ show_menu_bar_level_unit })}
-        />
-        <SettingSwitch
-          label="Color the level instead of the status dot"
-          description="While the level shows, hide the colored dot and draw the number in its color: green while recording, amber while transcribing, red for errors. The dot returns when input stops."
-          checked={settings.menu_bar_level_colored}
-          disabled={!settings.show_tray_icon || !settings.show_menu_bar_level}
-          onCheckedChange={(menu_bar_level_colored) => onPatch({ menu_bar_level_colored })}
-        />
+        {!windows && (
+          <>
+            <SettingSwitch
+              label="Show input level in menu bar"
+              description="Show the live Primary input level in dBFS beside the menu bar icon while input is running."
+              checked={settings.show_menu_bar_level}
+              disabled={!settings.show_tray_icon}
+              onCheckedChange={(show_menu_bar_level) => onPatch({ show_menu_bar_level })}
+            />
+            <SettingSwitch
+              label="Show dB unit"
+              description="Follow the menu bar input level with dB. Turn it off to show the number alone."
+              checked={settings.show_menu_bar_level_unit}
+              disabled={!settings.show_tray_icon || !settings.show_menu_bar_level}
+              onCheckedChange={(show_menu_bar_level_unit) => onPatch({ show_menu_bar_level_unit })}
+            />
+            <SettingSwitch
+              label="Color the level instead of the status dot"
+              description="While the level shows, hide the colored dot and draw the number in its color: green while recording, amber while transcribing, red for errors. The dot returns when input stops."
+              checked={settings.menu_bar_level_colored}
+              disabled={!settings.show_tray_icon || !settings.show_menu_bar_level}
+              onCheckedChange={(menu_bar_level_colored) => onPatch({ menu_bar_level_colored })}
+            />
+          </>
+        )}
       </SettingsCard>
     </SettingsGrid>
   );

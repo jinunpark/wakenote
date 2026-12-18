@@ -1,3 +1,4 @@
+import { deviceName } from "@/lib/platform-capabilities";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -227,7 +228,7 @@ export function LiveWebhookSettings({
       />
       <SettingSwitch
         label="Automatically delete old webhook history"
-        description="Delete history and saved request content after 24 hours. When off, older history stays on this Mac but remains hidden in Webhooks."
+        description={`Delete history and saved request content after 24 hours. When off, older history stays on this ${deviceName()} but remains hidden in Webhooks.`}
         checked={draft.auto_delete_history}
         onCheckedChange={(auto_delete_history) =>
           patch({ auto_delete_history })

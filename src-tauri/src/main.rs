@@ -1840,7 +1840,9 @@ fn play_dictation_cue(
             BaseDirectory::Resource,
         )
         .map_err(|error| error.to_string())?;
-    let status = wakenote::platform::command("/usr/bin/afplay")
+    #[cfg(target_os = "windows")]
+    return wakenote::platform::windows::audio_cue::play(path, volume);
+    let status = Command::new("/usr/bin/afplay")
         .args(["-v", volume])
         .arg(path)
         .status()
@@ -2064,6 +2066,9 @@ fn current_pressed_modifier_shortcut() -> Option<String> {
 
 #[cfg(not(target_os = "macos"))]
 fn current_pressed_modifier_shortcut() -> Option<String> {
+    #[cfg(target_os = "windows")]
+    return wakenote::platform::windows::hotkey::current().canonical_string();
+    #[cfg(not(windows))]
     None
 }
 
@@ -2152,6 +2157,13 @@ fn install_modifier_shortcut_monitors(
     _app: &AppHandle,
     _runtime: ModifierShortcutState,
 ) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    let app = _app.clone();
+    #[cfg(target_os = "windows")]
+    return wakenote::platform::windows::hotkey::install(_runtime, move |event, mode| {
+        dispatch_dictation_shortcut_event(&app, event, mode)
+    });
+    #[cfg(not(windows))]
     Ok(())
 }
 
@@ -2290,6 +2302,7 @@ fn type_dictation_text_on_main_thread(
         let clipboard_after_input = wakenote::text_input::dictation_clipboard_after_input(
             settings.dictation_copy_to_clipboard,
         );
+        #[cfg(not(windows))]
         if let Some(payload) = dictation_insertion_permission_guidance(
             permissions::permission_snapshot().accessibility.status,
         ) {
@@ -2478,6 +2491,9 @@ fn show_dictation_operation_error(app: &AppHandle, operation_id: u64, error: Str
     set_vor_live_transcription_suspended_for_dictation(app, false);
     hide_dictation_caption(app);
     emit_dictation_state(app, payload);
+    #[cfg(target_os = "windows")]
+    let message = wakenote::platform::windows::text_input::overlay_message(error);
+    #[cfg(not(windows))]
     let message = if error == "No speech detected" {
         error
     } else {

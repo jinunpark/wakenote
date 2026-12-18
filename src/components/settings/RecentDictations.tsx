@@ -1,3 +1,4 @@
+import { deviceName } from "@/lib/platform-capabilities";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,7 @@ export function RecentDictations({
   return (
     <SettingsCard
       title="Recent Dictations"
-      description="Your 10 latest saved dictation transcripts on this Mac. Expand a result to read or copy it. Hidden transcripts stay hidden."
+      description={`Your 10 latest saved dictation transcripts on this ${deviceName()}. Expand a result to read or copy it. Hidden transcripts stay hidden.`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <Button
