@@ -480,6 +480,8 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("worker invariant broken"), "{text}");
+        #[cfg(windows)]
+        let text = text.replace('\\', "/");
         assert!(text.contains("src/debug_log.rs"), "{text}");
     }
 }
