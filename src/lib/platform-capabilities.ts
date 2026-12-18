@@ -16,3 +16,9 @@ export async function loadPlatformCapabilities() {
     capabilities = await invoke<PlatformCapabilities>("get_platform_capabilities");
   }
 }
+
+export function fileLabels() {
+  return capabilities?.platform === "windows"
+    ? { manager: "Explorer", trash: "Recycle Bin", systemTrash: "Recycle Bin" }
+    : { manager: "Finder", trash: "Trash", systemTrash: "macOS Trash" };
+}
