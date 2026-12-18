@@ -1,3 +1,4 @@
+import { deviceName } from "@/lib/platform-capabilities";
 import {
   CheckCircle2,
   CircleX,
@@ -258,7 +259,7 @@ export function ModelManager({
         <ModelGroup
           kind="local"
           title="Local models"
-          description="Run on this Mac and keep audio processing on-device."
+          description={`Run on this ${deviceName()} and keep audio processing on-device.`}
           models={localModels}
           settings={settings}
           onPatch={onPatch}
