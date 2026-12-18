@@ -1,4 +1,4 @@
-use std::ffi::{CStr, c_char, c_uint, c_void};
+use std::ffi::{CStr, c_char, c_void};
 use std::fmt;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -1788,6 +1788,12 @@ pub(crate) fn configure_whisper_language(
     }
 }
 
+// MSVC binds the GGML enum as signed. Keep the other targets unsigned.
+#[cfg(target_env = "msvc")]
+type WhisperLogLevel = std::ffi::c_int;
+#[cfg(not(target_env = "msvc"))]
+type WhisperLogLevel = std::ffi::c_uint;
+
 /// Forward whisper.cpp / GGML internal logs (system info, execution-backend
 /// selection, timings) into our `[wakenote]` stderr stream. whisper.cpp emits a
 /// line like `whisper_backend_init_gpu: using Metal backend` at load time;
@@ -1795,16 +1801,14 @@ pub(crate) fn configure_whisper_language(
 /// ran on the Metal GPU or silently fell back to CPU (e.g. on Intel Macs, or
 /// under memory pressure with large models such as Whisper Medium).
 unsafe extern "C" fn whisper_log_trampoline(
-    // `ggml_log_level` is a `c_uint` typedef; naming the sys type would require
-    // whisper-rs's `raw-api` feature, so we use the transparent alias directly.
-    level: c_uint,
+    level: WhisperLogLevel,
     text: *const c_char,
     _user_data: *mut c_void,
 ) {
     // `ggml_log_level` values; INFO and DEBUG repeat on every live-preview
     // state, so only warnings and errors reach the diagnostic log.
-    const GGML_LOG_LEVEL_WARN: c_uint = 3;
-    const GGML_LOG_LEVEL_ERROR: c_uint = 4;
+    const GGML_LOG_LEVEL_WARN: WhisperLogLevel = 3;
+    const GGML_LOG_LEVEL_ERROR: WhisperLogLevel = 4;
     if text.is_null() {
         return;
     }
