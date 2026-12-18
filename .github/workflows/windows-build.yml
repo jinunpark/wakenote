@@ -36,6 +36,11 @@ jobs:
           $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"
           Remove-Item Env:HOME -ErrorAction SilentlyContinue
           cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --test windows_skeleton --test windows_ffmpeg --features asr-sherpa
+      - name: Run Windows dictation tests
+        run: |
+          $env:PATH = "$(Resolve-Path src-tauri/target/windows-runtime);$env:PATH"
+          Remove-Item Env:HOME -ErrorAction SilentlyContinue
+          cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features asr-sherpa --lib windows_dictation_
       - run: pnpm tauri build --config src-tauri/tauri.windows.conf.json --bundles nsis --features asr-sherpa
       - name: Check NSIS resources and encode M4A and MP3
         working-directory: src-tauri/target/release

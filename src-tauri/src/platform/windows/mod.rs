@@ -1,8 +1,11 @@
+pub mod audio_cue;
 mod audio_target;
+pub mod hotkey;
 pub mod microphone_level;
 pub mod paths;
 pub mod process;
 pub mod system_audio;
+pub mod text_input;
 
 struct ComApartment(bool);
 
