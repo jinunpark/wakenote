@@ -1110,6 +1110,11 @@ impl RuntimeTranscriber {
 }
 
 pub fn model_runtime_for_id(model_directory: impl AsRef<Path>, model_id: &str) -> String {
+    // A saved local Qwen ID is still a Qwen model even when the Windows
+    // catalog excludes it. Never let it fall through to Whisper preloading.
+    if cfg!(windows) && crate::models::qwen3_asr_spec(model_id).is_some() {
+        return "qwen3-asr".to_string();
+    }
     let store = ModelStore::new(expand_user_path(model_directory.as_ref().to_string_lossy()));
     store
         .model_registry_or_default()
@@ -1140,6 +1145,9 @@ impl Transcriber for RuntimeTranscriber {
             }
             match runtime.as_str() {
                 "sherpa-onnx" => transcribe_with_sherpa(&self.model_directory, request),
+                "qwen3-asr" if cfg!(windows) => Err(TranscriptionError::Engine(
+                    "Local Qwen3-ASR is unavailable on Windows. Choose a supported model.".into(),
+                )),
                 "qwen3-asr" => Qwen3AsrTranscriber::new(&self.model_directory).transcribe(request),
                 "external-command" => {
                     ExternalCommandTranscriber::new(&self.model_directory).transcribe(request)
