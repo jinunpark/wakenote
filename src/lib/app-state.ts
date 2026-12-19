@@ -1,3 +1,4 @@
+import { capabilities } from "./platform-capabilities";
 import enhancePromptDefault from "../assets/enhance-prompt.txt?raw";
 import type {
   AppMode,
@@ -672,7 +673,10 @@ export function mockModels(): ModelDescriptor[] {
       download_error: null,
     },
   ];
-  return models.map((model) => ({
+  const available = capabilities?.platform === "windows"
+    ? models.filter((model) => model.provider_runtime !== "qwen3-asr")
+    : models;
+  return available.map((model) => ({
     ...model,
     capabilities: mockModelCapabilities(model),
   }));

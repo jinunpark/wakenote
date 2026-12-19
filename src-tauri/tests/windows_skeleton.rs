@@ -117,3 +117,45 @@ fn recycle_result_controls_bundle_and_day_index() {
         }
     }
 }
+
+#[test]
+fn windows_ignores_stale_local_qwen_choices_and_keeps_whisper_and_cloud() {
+    use wakenote::commands::AppBackend;
+    let tmp = tempfile::tempdir().unwrap();
+    let models = tmp.path().join("models");
+    std::fs::create_dir(&models).unwrap();
+    let saved = serde_json::json!({
+        "model_directory": models,
+        "selected_model": "qwen3-asr-0.6b",
+        "meeting_model": "qwen3-asr-1.7b",
+        "transcription_options": { "cost_limit_fallback_model_id": "qwen3-asr-1.7b" },
+        "auto_transcript_input_model": "qwen3-asr-0.6b",
+        "dictation_model": "qwen3-asr-1.7b"
+    });
+    std::fs::write(tmp.path().join("settings.json"), saved.to_string()).unwrap();
+    let backend = AppBackend::load_from_dir(tmp.path()).unwrap();
+    let settings = backend.settings();
+    assert_eq!(settings.selected_model, "whisper-medium");
+    assert_eq!(settings.effective_meeting_model(), "whisper-medium");
+    assert!(settings.auto_transcript_input_model.is_empty());
+    assert!(
+        settings
+            .transcription_options
+            .cost_limit_fallback_model_id
+            .is_none()
+    );
+    assert!(settings.dictation_model.is_empty());
+    for malformed in [false, true] {
+        if malformed {
+            std::fs::write(models.join("model-registry.json"), "{").unwrap();
+        }
+        let registry = backend.model_registry();
+        assert!(registry.iter().all(|m| m.provider_runtime != "qwen3-asr"));
+        assert!(registry.iter().any(|m| m.id == "whisper-medium"));
+        assert!(
+            registry
+                .iter()
+                .any(|m| m.id == "openrouter-qwen3-asr-flash")
+        );
+    }
+}

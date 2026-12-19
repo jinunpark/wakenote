@@ -1352,6 +1352,26 @@ impl AppSettings {
     }
 
     pub fn apply_patch(&mut self, patch: SettingsPatch) {
+        // Loading saved settings uses this same path. Ignore obsolete local
+        // selections so the existing choice (or the fresh default) survives.
+        #[cfg(windows)]
+        let patch = {
+            let mut patch = patch;
+            for choice in [
+                &mut patch.selected_model,
+                &mut patch.meeting_model,
+                &mut patch.dictation_model,
+                &mut patch.auto_transcript_input_model,
+            ] {
+                if choice
+                    .as_deref()
+                    .is_some_and(|id| crate::models::qwen3_asr_spec(id.trim()).is_some())
+                {
+                    *choice = None;
+                }
+            }
+            patch
+        };
         if let Some(value) = patch.text_transform_model.as_ref() {
             self.text_transform_model = value.trim().to_string();
         }
@@ -1525,7 +1545,10 @@ impl AppSettings {
             value.cost_limit_fallback_model_id = value
                 .cost_limit_fallback_model_id
                 .map(|model_id| model_id.trim().to_string())
-                .filter(|model_id| !model_id.is_empty());
+                .filter(|model_id| {
+                    !model_id.is_empty()
+                        && !(cfg!(windows) && crate::models::qwen3_asr_spec(model_id).is_some())
+                });
             self.transcription_options = value;
         }
         if let Some(value) = patch.model_directory {

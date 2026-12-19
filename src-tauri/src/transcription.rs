@@ -1112,8 +1112,7 @@ impl RuntimeTranscriber {
 pub fn model_runtime_for_id(model_directory: impl AsRef<Path>, model_id: &str) -> String {
     let store = ModelStore::new(expand_user_path(model_directory.as_ref().to_string_lossy()));
     store
-        .load_model_registry()
-        .unwrap_or_else(|_| default_model_registry())
+        .model_registry_or_default()
         .get(model_id)
         .map(|model| model.provider_runtime.clone())
         .unwrap_or_else(|| "whisper-rs".to_string())

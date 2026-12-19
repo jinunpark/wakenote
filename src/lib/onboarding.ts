@@ -1,3 +1,4 @@
+import { capabilities } from "./platform-capabilities";
 import type { AppSettings, MicrophoneDevice, ModelDescriptor } from "./types";
 
 export type OnboardingStepId =
@@ -49,7 +50,17 @@ export function deriveOnboardingSteps(
       label: "Save Root",
       complete: settings.save_root_confirmed,
     },
-    { id: "model", label: "Model", complete: modelIsAvailable(selectedModel) },
+    {
+      id: "model",
+      label:
+        capabilities?.platform === "windows" &&
+        selectedModel?.provider_runtime === "whisper-rs" &&
+        selectedModel.status === "missing" &&
+        selectedModel.download_url
+          ? `Download ${selectedModel.display_name} in Settings → Models`
+          : "Model",
+      complete: modelIsAvailable(selectedModel),
+    },
     {
       id: "calibration",
       label: "Calibration",
