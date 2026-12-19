@@ -45,3 +45,9 @@ function isTauriRuntime(): boolean {
 async function defaultAllowAudioPlayback(audioPath: string): Promise<void> {
   await invoke("allow_audio_playback", { audioPath });
 }
+
+export function releaseAudio(audio: HTMLAudioElement) {
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+}

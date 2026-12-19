@@ -2673,6 +2673,18 @@ impl AppBackend {
         for transcript_path in transcript_paths {
             match move_bundle_to_trash(&transcript_path) {
                 Ok(Some(bundle)) => {
+                    #[cfg(windows)]
+                    if let Err(error) = crate::trash::finish_trashed_bundle_with(
+                        &bundle,
+                        crate::trash::finalize_trashed_bundle,
+                    ) {
+                        failures.push(TrashTranscriptFailure {
+                            transcript_path,
+                            error,
+                        });
+                        continue;
+                    }
+                    #[cfg(not(windows))]
                     if let Err(index_error) =
                         refresh_transcript_day_index_for_recording_path(&transcript_path)
                     {
