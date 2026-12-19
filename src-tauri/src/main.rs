@@ -4324,6 +4324,7 @@ fn verify_model(
 
 #[tauri::command]
 fn download_model(
+    app: AppHandle,
     state: State<'_, BackendState>,
     model_id: String,
 ) -> Result<Vec<ModelDescriptor>, String> {
@@ -4348,6 +4349,13 @@ fn download_model(
         };
         if let Err(error) = result {
             log_error!("[models] download {} failed: {error}", model.id);
+        } else if cfg!(windows) {
+            // A new install can unblock jobs queued before the first model was ready.
+            kick_transcription_worker_if_needed(
+                app.clone(),
+                app.state::<BackendState>().inner().clone(),
+                app.state::<AutoTranscriptionState>().inner().clone(),
+            );
         }
     });
 

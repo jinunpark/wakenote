@@ -11,6 +11,12 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    # whisper-rs-sys forwards GGML_* to CMake. Native MSVC detection can
+    # otherwise bake the runner's AVX-512 into the distributed executable.
+    env:
+      GGML_NATIVE: "OFF"
+      GGML_AVX2: "ON"
+      GGML_AVX512: "OFF"
     steps:
       # Source assertions match LF literally, and timestamp fixtures use KST.
       - run: git config --global core.autocrlf false
@@ -48,6 +54,17 @@ jobs:
           Remove-Item Env:HOME -ErrorAction SilentlyContinue
           cargo test --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --features asr-sherpa --lib windows_dictation_
       - run: pnpm tauri build --config src-tauri/tauri.windows.conf.json --bundles nsis --features asr-sherpa
+      - name: Check release Whisper CPU configuration
+        run: |
+          $caches = Get-ChildItem src-tauri/target/release/build -Recurse -Filter CMakeCache.txt |
+            Where-Object { $_.FullName -like '*whisper-rs-sys*' }
+          if (!$caches) { throw "Missing release Whisper CMake cache" }
+          foreach ($cache in $caches) {
+            $flags = Get-Content $cache.FullName
+            foreach ($expected in 'GGML_NATIVE:BOOL=OFF','GGML_AVX2:BOOL=ON','GGML_AVX512:BOOL=OFF') {
+              if ($flags -notcontains $expected) { throw "Expected $expected in $cache" }
+            }
+          }
       - name: Check NSIS resources and encode M4A and MP3
         working-directory: src-tauri/target/release
         run: |

@@ -1389,7 +1389,7 @@ svg {
   align-items: start;
 }
 
-.model-row__main span,
+.model-row__main header strong + span,
 .model-row__scores {
   color: var(--muted-foreground);
   font-size: 12px;

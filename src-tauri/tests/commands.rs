@@ -2960,6 +2960,14 @@ fn backend_prepares_qwen3_asr_setup_without_a_direct_download_url() {
         ..SettingsPatch::default()
     });
 
+    if cfg!(windows) {
+        for id in ["qwen3-asr-0.6b", "qwen3-asr-1.7b"] {
+            assert!(backend.prepare_model_download(id).is_err());
+        }
+        assert!(!model_directory.join("qwen3-asr").exists());
+        return;
+    }
+
     let prepared = backend
         .prepare_model_download("qwen3-asr-0.6b")
         .expect("prepare Qwen setup");

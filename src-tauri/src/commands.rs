@@ -25,8 +25,7 @@ use crate::manual_meeting_capture::{
 };
 use crate::meeting::{MeetingFinishedEvent, MeetingStatus, start_manual_recorded_meeting_capture};
 use crate::models::{
-    ModelDescriptor, ModelStatus, ModelStore, default_model_registry, model_supports_reprocessing,
-    validate_model_options,
+    ModelDescriptor, ModelStatus, ModelStore, model_supports_reprocessing, validate_model_options,
 };
 use crate::multi_capture::{MicrophoneMixMode, MicrophoneMixer};
 use crate::persistence::{
@@ -4565,8 +4564,7 @@ pub fn model_registry_snapshot(
     let store = ModelStore::new(model_directory);
     let download_state = store.load_download_state().unwrap_or_default();
     let mut models: Vec<ModelDescriptor> = store
-        .load_model_registry()
-        .unwrap_or_else(|_| default_model_registry())
+        .model_registry_or_default()
         .into_values()
         .map(|mut model| {
             model.download_progress = None;
@@ -4698,10 +4696,7 @@ fn model_is_selectable(model_id: &str, model_directory: &str) -> bool {
 
 fn selectable_model_ids(model_directory: &str) -> HashSet<String> {
     let store = ModelStore::new(expand_user_path(model_directory));
-    let models = store
-        .load_model_registry()
-        .unwrap_or_else(|_| default_model_registry())
-        .into_values();
+    let models = store.model_registry_or_default().into_values();
     let download_state = store.load_download_state().unwrap_or_default();
 
     models

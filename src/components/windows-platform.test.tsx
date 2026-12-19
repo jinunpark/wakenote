@@ -98,3 +98,26 @@ it.each(["windows", "macos"])("renders %s actions and permission shelf launchers
     expect(view).toContain(mac ? "to Trash" : "to Recycle Bin");
   }
 });
+
+it.each(["windows", "macos"])("shows supported ASR setup on %s", async (platform) => {
+  vi.mocked(invoke).mockResolvedValueOnce({ platform });
+  await loadPlatformCapabilities();
+  const { Onboarding } = await import("./Onboarding");
+  const { ModelManager } = await import("./ModelManager");
+  const snapshot = mockSnapshot();
+  const renderSetup = () => renderToStaticMarkup(<>
+    <Onboarding {...snapshot} />
+    <ModelManager {...snapshot} onPatch={vi.fn()} onVerify={vi.fn()} onDownload={vi.fn()}
+      onCancelDownload={vi.fn()} onDelete={vi.fn()} />
+  </>);
+  const setup = renderSetup();
+  expect(setup.includes("Set up Qwen3-ASR")).toBe(platform === "macos");
+  expect(setup).toContain("OpenRouter · Qwen3 ASR Flash");
+  expect(setup).toContain("Whisper Medium");
+  if (platform === "windows") {
+    expect(setup).toContain("Selected");
+    expect(setup).toContain("Download Whisper Medium in Settings → Models");
+    snapshot.models.find((model) => model.id === "whisper-medium")!.status = "ready";
+    expect(renderSetup()).not.toContain("Download Whisper Medium");
+  }
+});

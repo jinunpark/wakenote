@@ -1,4 +1,4 @@
-import { deviceName } from "@/lib/platform-capabilities";
+import { capabilities, deviceName } from "@/lib/platform-capabilities";
 import {
   CheckCircle2,
   CircleX,
@@ -345,6 +345,9 @@ function ModelGroup({
           const inUse = selected || usedByDictation || usedByMeetings;
           const progress = statusProgress(model);
           const actions = modelActionState(model);
+          const selectedLabel = capabilities?.platform === "windows" && !actions.canSwitch
+            ? "Selected"
+            : "Active";
           const switchReason = modelSwitchDisabledReason(model, selected);
           const acquire = modelAcquireAction(model);
           const verifyReason = modelVerifyDisabledReason(model);
@@ -407,7 +410,7 @@ function ModelGroup({
                   title={switchReason ?? undefined}
                 >
                   <CheckCircle2 data-icon="inline-start" />
-                  {selected ? "Active" : "Switch"}
+                  {selected ? selectedLabel : "Switch"}
                 </Button>
                 {model.offline ? (
                   <>

@@ -828,6 +828,23 @@ impl ModelStore {
         self.model_directory.join("model-registry.json")
     }
 
+    // The packaged Windows app has no local Qwen Python runtime.
+    fn supported_models(
+        mut registry: BTreeMap<String, ModelDescriptor>,
+    ) -> BTreeMap<String, ModelDescriptor> {
+        if cfg!(windows) {
+            registry.retain(|id, model| {
+                model.provider_runtime != "qwen3-asr" && qwen3_asr_spec(id).is_none()
+            });
+        }
+        registry
+    }
+
+    pub fn model_registry_or_default(&self) -> BTreeMap<String, ModelDescriptor> {
+        self.load_model_registry()
+            .unwrap_or_else(|_| Self::supported_models(default_model_registry()))
+    }
+
     pub fn load_model_registry(
         &self,
     ) -> Result<BTreeMap<String, ModelDescriptor>, ModelStoreError> {
@@ -849,7 +866,7 @@ impl ModelStore {
             }
         }
         self.merge_local_whisper_cpp_models(&mut registry)?;
-        Ok(registry)
+        Ok(Self::supported_models(registry))
     }
 
     pub fn load_download_state(&self) -> Result<ModelDownloadState, ModelStoreError> {
