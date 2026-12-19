@@ -792,15 +792,27 @@ impl CaptureFrameClock {
         sample_rate: u32,
         callback_wall_time: DateTime<Utc>,
     ) -> DateTime<Utc> {
-        let (stream_anchor, wall_anchor) = *self
-            .wall_anchor
-            .get_or_insert((timestamp.callback, callback_wall_time));
         let capture_end = timestamp
             .capture
             .add(Duration::from_nanos(
                 (samples as u128 * 1_000_000_000 / sample_rate as u128) as u64,
             ))
             .unwrap_or(timestamp.callback);
+        let callback = timestamp.callback;
+        // A WASAPI startup clock can be zero or behind the packet's QPC.
+        // Anchoring there would add system uptime to the clip's wall time.
+        #[cfg(windows)]
+        let callback = if self.wall_anchor.is_none() && callback <= timestamp.capture {
+            if timestamp.capture == cpal::StreamInstant::new(0, 0) {
+                return callback_wall_time;
+            }
+            capture_end
+        } else {
+            callback
+        };
+        let (stream_anchor, wall_anchor) = *self
+            .wall_anchor
+            .get_or_insert((callback, callback_wall_time));
         let elapsed = if let Some(elapsed) = capture_end.duration_since(&stream_anchor) {
             chrono::Duration::from_std(elapsed).unwrap_or_default()
         } else {
@@ -1020,6 +1032,28 @@ mod microphone_frame_tests {
                     "{label}: capture at {secs}s + {nanos}ns",
                 );
             }
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn microphone_clock_does_not_add_windows_uptime_at_startup() {
+        let base = DateTime::<Utc>::UNIX_EPOCH;
+        let zero = cpal::StreamInstant::new(0, 0);
+        let uptime = cpal::StreamInstant::new(76_261, 0);
+        for first_capture in [uptime, zero] {
+            let mut clock = CaptureFrameClock::default();
+            let first = cpal::InputStreamTimestamp {
+                capture: first_capture,
+                callback: zero,
+            };
+            assert_eq!(clock.frame_end(first, 480, 48_000, base), base);
+            let next = cpal::InputStreamTimestamp {
+                capture: uptime.add(Duration::from_millis(10)).unwrap(),
+                callback: uptime.add(Duration::from_millis(20)).unwrap(),
+            };
+            let end = base + chrono::Duration::milliseconds(10);
+            assert_eq!(clock.frame_end(next, 480, 48_000, end), end);
         }
     }
 
