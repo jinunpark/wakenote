@@ -159,3 +159,35 @@ fn windows_ignores_stale_local_qwen_choices_and_keeps_whisper_and_cloud() {
         );
     }
 }
+
+#[test]
+fn queued_whisper_job_becomes_runnable_when_download_finishes() {
+    use wakenote::commands::AppBackend;
+    use wakenote::models::ModelStore;
+    use wakenote::settings::SettingsPatch;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut backend = AppBackend::default();
+    backend.update_settings(SettingsPatch {
+        model_directory: Some(tmp.path().to_string_lossy().into_owned()),
+        transcription_enabled: Some(true),
+        ..SettingsPatch::default()
+    });
+    let audio = tmp.path().join("pending.wav");
+    std::fs::write(&audio, b"fixture").unwrap();
+    backend.enqueue_audio_file(audio, Some("whisper-medium".into()));
+    let mut prepared = backend.prepare_model_download("whisper-medium").unwrap();
+    assert!(!backend.should_process_transcriptions());
+
+    // Use a tiny local payload to exercise installation without running inference.
+    prepared.model.checksum_sha256 =
+        Some("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824".into());
+    ModelStore::new(tmp.path())
+        .download_model_with(&prepared.model, |_| {
+            Ok(std::io::Cursor::new(b"hello".to_vec()))
+        })
+        .unwrap();
+    assert!(backend.should_process_transcriptions());
+    let started = backend.start_next_transcription_job().unwrap();
+    assert_eq!(started.job.model_id, "whisper-medium");
+}
