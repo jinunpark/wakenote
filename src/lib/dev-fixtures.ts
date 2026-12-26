@@ -16,10 +16,13 @@ import type {
   LlmReportRunSnapshot,
   MeetingDetail,
   ModelDescriptor,
+  QueueJob,
+  QueueSnapshot,
   RecentTranscript,
   SettingsPatch,
   TranscriptionCostEntry,
 } from "./types";
+import { formatLocalDay } from "../components/DatePagePicker";
 import { mockModels } from "./app-state";
 
 export interface DevFixtures {
@@ -31,6 +34,7 @@ export interface DevFixtures {
   meetings: MeetingDetail[];
   openrouterApiKey: string;
   openaiApiKey: string;
+  queue?: QueueSnapshot;
   costEntries?: TranscriptionCostEntry[];
 }
 
@@ -627,7 +631,20 @@ function fixtureMeetings(now: Date): MeetingDetail[] {
 /** Sample content for the browser preview, anchored to `now` so it stays current. */
 export function devFixtures(now: Date = new Date()): DevFixtures {
   const reports = fixtureReports(now);
+  const date = formatLocalDay(now);
+  const jobs: QueueJob[] = [
+    { id: 1, audio_path: `C:/Recordings/${date}/Morning voice memo.wav`, model_id: "whisper-medium", status: "completed" },
+    { id: 2, audio_path: `C:/Recordings/${date}/Project update.wav`, model_id: "whisper-medium", status: "failed", error: "Could not read the audio file" },
+    { id: 3, audio_path: `C:/Recordings/${date}/Afternoon notes.wav`, model_id: "whisper-medium", status: "running" },
+    ...Array.from({ length: 11 }, (_, index): QueueJob => ({
+      id: index + 4,
+      audio_path: `C:/Recordings/${date}/Recording ${index + 1}.wav`,
+      model_id: "whisper-medium",
+      status: "pending",
+    })),
+  ];
   return {
+    queue: { jobs, pending_count: 11, running_count: 1, failed_count: 1 },
     settings: {
       save_root: saveRoot,
       save_root_confirmed: true,

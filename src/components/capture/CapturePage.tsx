@@ -1,5 +1,6 @@
 import {
   AudioLinesIcon,
+  ListChecksIcon,
   PlayIcon,
   RefreshCwIcon,
   Settings2Icon,
@@ -54,6 +55,7 @@ export interface CapturePageProps {
   onStop: () => void;
   onRefresh: () => void;
   onPatch: (patch: Partial<AppSettings>) => void;
+  onOpenQueue: () => void;
   onOpenAudioSettings: () => void;
 }
 
@@ -66,6 +68,7 @@ export function CapturePage({
   onStop,
   onRefresh,
   onPatch,
+  onOpenQueue,
   onOpenAudioSettings,
 }: CapturePageProps) {
   const { settings, status, microphones } = snapshot;
@@ -98,14 +101,20 @@ export function CapturePage({
         title="Capture"
         description="Voice-triggered recording and live transcription."
         actions={
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onRefresh}>
-            {busy ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <RefreshCwIcon data-icon="inline-start" />
-            )}
-            Refresh
-          </Button>
+          <>
+            <Button type="button" size="sm" variant="outline" onClick={onOpenQueue}>
+              <ListChecksIcon data-icon="inline-start" />
+              Transcription queue
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onRefresh}>
+              {busy ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <RefreshCwIcon data-icon="inline-start" />
+              )}
+              Refresh
+            </Button>
+          </>
         }
       />
 

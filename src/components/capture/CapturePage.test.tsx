@@ -22,6 +22,7 @@ function renderCapture(
       onStop={() => {}}
       onRefresh={() => {}}
       onPatch={() => {}}
+      onOpenQueue={() => {}}
       onOpenAudioSettings={() => {}}
     />,
   );

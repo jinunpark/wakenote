@@ -315,6 +315,7 @@ export function seedBrowserFixtures(fixtures: DevFixtures) {
     settings: { ...browserSnapshot.settings, ...fixtures.settings },
     models: fixtures.models,
     recent_transcripts: fixtures.transcripts,
+    queue: fixtures.queue ?? browserSnapshot.queue,
   };
   browserOpenRouterApiKey = fixtures.openrouterApiKey;
   browserOpenAiApiKey = fixtures.openaiApiKey;
