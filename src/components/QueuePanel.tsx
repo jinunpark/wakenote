@@ -14,7 +14,7 @@ import {
   SkipForward,
   Trash2,
 } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+import { Spinner } from "./ui/spinner";
 import { StatusBadge } from "./ui/status-badge";
 import { formatModelLabel, modelSupportsReprocessing } from "../lib/models";
 import { queueStatsCellTone } from "../lib/status-summary";
@@ -430,6 +431,11 @@ export function QueuePanel({
     ? groupActivityJobsByDay(pagination.jobs, todayDay)
     : [{ day: effectiveActiveDay, entries: pagination.jobs }];
   const effectiveWeekStart = viewWeekStart ?? weekStartFor(effectiveActiveDay);
+  const focusQueueHeading = useCallback((heading: HTMLHeadingElement | null) => {
+    heading?.focus();
+  }, []);
+  const runningJob = queue.jobs.find((job) => job.status === "running");
+  const waitingJobs = queue.jobs.filter((job) => job.status === "pending");
   const statsBanner = queueStatsBanner(queue);
   const activeAttention = activityAttentionAt(queue.jobs, nowMs);
   const unreadOutcomeCount = countUnreadActivityOutcomes(queue.jobs);
@@ -645,6 +651,35 @@ export function QueuePanel({
 
   return (
     <div className="queue-panel">
+      <section aria-labelledby="transcription-queue-title" className="rounded-lg border p-4">
+        <h2
+          id="transcription-queue-title"
+          className="font-semibold"
+          tabIndex={-1}
+          ref={focusQueueHeading}
+        >
+          Transcription queue
+        </h2>
+        {runningJob && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Spinner aria-hidden="true" />
+            <span>Processing</span>
+            <span className="min-w-0 overflow-wrap-anywhere">
+              {audioPathBasename(runningJob.audio_path)}
+            </span>
+          </div>
+        )}
+        <p className="mt-2 text-muted-foreground">
+          {waitingJobs.length} waiting
+        </p>
+        {waitingJobs.length > 0 && (
+          <ol aria-label="Waiting jobs" className="mt-2 max-h-48 overflow-y-auto [scrollbar-width:thin] list-decimal space-y-1 ps-6 overflow-wrap-anywhere">
+            {waitingJobs.map((job) => (
+              <li key={job.id}>{audioPathBasename(job.audio_path)}</li>
+            ))}
+          </ol>
+        )}
+      </section>
       <div data-slot="queue-summary" className="queue-stats">
         {statsBanner.map(({ status, label, count, title }) => (
           <div

@@ -717,6 +717,7 @@ export default function App() {
         onStop={() => void runAction(stopLiveCapture)}
         onRefresh={() => void refresh()}
         onPatch={(patch) => void patchSettings(patch)}
+        onOpenQueue={() => setActiveRoute("activity")}
         onOpenAudioSettings={() => openSettings("audio")}
       />
     ),

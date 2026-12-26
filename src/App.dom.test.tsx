@@ -507,3 +507,29 @@ describe("snapshot polling", () => {
     expect(mocks.loadSnapshot.mock.calls.length).toBe(stalledAt);
   });
 });
+
+it("opens the live queue from Capture with older waiting jobs in queue order", async () => {
+  const user = userEvent.setup();
+  const snapshot = mockSnapshot();
+  snapshot.settings.permission_onboarding_seen = true;
+  snapshot.queue = {
+    running_count: 1,
+    pending_count: 2,
+    failed_count: 0,
+    jobs: [
+      { id: 1, audio_path: "C:/Recordings/active.wav", model_id: "whisper-medium", status: "running" },
+      { id: 2, audio_path: "C:/Recordings/older.wav", model_id: "whisper-medium", status: "pending" },
+      { id: 3, audio_path: "C:/Recordings/newer.wav", model_id: "whisper-medium", status: "pending" },
+    ],
+  };
+  mocks.loadSnapshot.mockResolvedValue(snapshot);
+  render(<App />);
+
+  await user.click(await screen.findByRole("button", { name: "Transcription queue" }));
+  const queue = await screen.findByRole("region", { name: "Transcription queue" });
+  expect(queue.textContent).toContain("Processingactive.wav");
+  expect(queue.textContent).toContain("2 waiting");
+  expect(Array.from(queue.querySelectorAll("li"), (job) => job.textContent))
+    .toEqual(["older.wav", "newer.wav"]);
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Transcription queue" }));
+});
